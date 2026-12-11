@@ -4,7 +4,8 @@ import { ImageResponse } from "next/og";
 import { OgCard } from "./og-card";
 import { OG_IMAGE_SIZE, type CoverInfo } from "./presentation-meta";
 
-type Assets = { mascotSrc: string; fonts: { name: string; data: Buffer; weight: 600 | 800; style: "normal" }[] };
+type Font = { name: string; data: Buffer; weight: 400 | 600; style: "normal" };
+type Assets = { fonts: Font[] };
 
 // Read once per process. `next dev` and `next start` both run from apps/landing,
 // and the runtime image ships `public/`, so the files are always on disk.
@@ -12,16 +13,16 @@ let assets: Promise<Assets> | null = null;
 
 function loadAssets(): Promise<Assets> {
   const publicDir = path.join(process.cwd(), "public");
+  // Satori reads TTF/OTF/WOFF but not WOFF2 or variable fonts, hence the
+  // static OTF cut of Overused Grotesk next to the site's variable WOFF2.
   assets ??= Promise.all([
-    readFile(path.join(publicDir, "images/logo-mascot.png")),
-    readFile(path.join(publicDir, "fonts/sora-latin-600-normal.woff")),
-    readFile(path.join(publicDir, "fonts/sora-latin-800-normal.woff")),
+    readFile(path.join(publicDir, "fonts/realce-black.otf")),
+    readFile(path.join(publicDir, "fonts/overused-grotesk-semibold.otf")),
   ]).then(
-    ([mascot, sora600, sora800]) => ({
-      mascotSrc: `data:image/png;base64,${mascot.toString("base64")}`,
+    ([realce, grotesk600]) => ({
       fonts: [
-        { name: "Sora", data: sora600, weight: 600, style: "normal" },
-        { name: "Sora", data: sora800, weight: 800, style: "normal" },
+        { name: "Realce", data: realce, weight: 400, style: "normal" },
+        { name: "Overused Grotesk", data: grotesk600, weight: 600, style: "normal" },
       ],
     }),
     (error) => {
@@ -39,8 +40,8 @@ function loadAssets(): Promise<Assets> {
  * (docs/lessons/2026-11-23-next-og-gradient-stop-without-unit.md).
  */
 export async function renderOgPng(cover: CoverInfo): Promise<ArrayBuffer> {
-  const { mascotSrc, fonts } = await loadAssets();
-  const image = new ImageResponse(<OgCard cover={cover} mascotSrc={mascotSrc} />, { ...OG_IMAGE_SIZE, fonts });
+  const { fonts } = await loadAssets();
+  const image = new ImageResponse(<OgCard cover={cover} />, { ...OG_IMAGE_SIZE, fonts });
   return image.arrayBuffer();
 }
 

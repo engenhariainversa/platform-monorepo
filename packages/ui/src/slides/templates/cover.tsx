@@ -1,17 +1,17 @@
 import type { CoverContent } from "@repo/slides";
-import { PIPELINE_GRADIENT } from "../canvas";
+import { BRAND_STRIPE } from "../canvas";
+import { Logo } from "../../brand/logo";
 
 export function CoverSlide({ content }: { content: CoverContent }) {
   return (
     <div className="absolute inset-0 flex items-center gap-[64px] px-[120px]">
-      <div className="absolute right-[-160px] top-1/2 h-[900px] w-[900px] -translate-y-1/2 rounded-full bg-primary/10 blur-[160px]" />
       <div className="relative flex-1 space-y-[40px]">
         {content.label && (
-          <span className="block font-label font-semibold uppercase tracking-[0.2em] text-[28px] text-secondary-container">
+          <span className="block font-label font-semibold uppercase tracking-[0.2em] text-[28px] text-secondary">
             {content.label}
           </span>
         )}
-        <h1 className="font-headline font-extrabold text-[104px] leading-[1.05] tracking-[-0.02em] text-on-surface">
+        <h1 className="font-headline text-[132px] leading-[0.95] text-on-surface">
           {content.title}
         </h1>
         {content.subtitle && (
@@ -19,18 +19,15 @@ export function CoverSlide({ content }: { content: CoverContent }) {
             {content.subtitle}
           </p>
         )}
-        <div className="h-[6px] w-[360px] rounded-full" style={{ background: PIPELINE_GRADIENT }} />
+        <div className="h-[6px] w-[360px] rounded-full" style={{ background: BRAND_STRIPE }} />
         {content.date && (
           <p className="font-code text-[28px] text-on-surface-variant">{content.date}</p>
         )}
       </div>
+      {/* `showMascot` predates the EI-58 rebrand; the field now shows the brand
+          symbol, so decks already saved keep their choice without a migration. */}
       {content.showMascot && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src="/images/logo-mascot.png"
-          alt=""
-          className="relative w-[600px] shrink-0 drop-shadow-[0_20px_50px_rgba(230,126,34,0.3)]"
-        />
+        <Logo variant="isotipo" title={null} className="relative w-[520px] h-auto shrink-0 text-primary" />
       )}
     </div>
   );

@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../utils";
+import { BRAND_STRIPE } from "../brand/tokens";
+import { Logo } from "../brand/logo";
 
 export const SLIDE_WIDTH = 1920;
 export const SLIDE_HEIGHT = 1080;
 
-// Inlined on purpose: the CMS stylesheet does not define the landing's
-// `.technical-grid` / `.pipeline-line` utilities, and the canvas must look the
-// same in both apps and in print.
-const TECHNICAL_GRID = "radial-gradient(rgba(164, 140, 125, 0.1) 1px, transparent 1px)";
-export const PIPELINE_GRADIENT =
-  "linear-gradient(90deg, #ffb783 0%, #ebbf01 50%, #243648 100%)";
+// Inline styles on purpose: the CMS stylesheet does not define the landing's
+// `.brand-stripe` utility, and the canvas must look the same in both apps and
+// in print. The surface itself is flat brand black — the identity relies on
+// negative space, not background texture.
+export { BRAND_STRIPE };
 
 /** Content padding for templates that sit above the footer bar. */
 export const SLIDE_PADDING = "px-[120px] pt-[96px] pb-[160px]";
@@ -64,8 +65,6 @@ export function SlideCanvas({
           height: SLIDE_HEIGHT,
           transform: `scale(${scale ?? 1})`,
           visibility: scale === null ? "hidden" : "visible",
-          backgroundImage: TECHNICAL_GRID,
-          backgroundSize: "32px 32px",
         }}
       >
         <div className="absolute inset-0">{children}</div>
@@ -79,9 +78,8 @@ export function SlideCanvas({
 function SlideFooter({ slideNumber }: { slideNumber?: number }) {
   return (
     <div className="absolute left-[120px] right-[120px] bottom-[48px] flex items-center gap-[32px]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/engenharia-inversa-logo.svg" alt="" className="h-[44px] w-auto" />
-      <div className="h-[4px] flex-1 rounded-full" style={{ background: PIPELINE_GRADIENT }} />
+      <Logo title={null} className="h-[56px] w-auto text-on-surface" />
+      <div className="h-[6px] flex-1 rounded-full" style={{ background: BRAND_STRIPE }} />
       {slideNumber !== undefined && (
         <span className="font-code text-[24px] text-on-surface-variant tabular-nums">
           {String(slideNumber).padStart(2, "0")}

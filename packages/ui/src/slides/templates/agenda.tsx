@@ -1,17 +1,17 @@
 import type { AgendaContent } from "@repo/slides";
-import { PIPELINE_GRADIENT, SLIDE_PADDING } from "../canvas";
+import { BRAND_STRIPE, SLIDE_PADDING } from "../canvas";
 
 /** The steps drawn as a numbered pipeline: nodes joined by the brand gradient. */
 export function AgendaSlide({ content }: { content: AgendaContent }) {
   return (
     <div className={`absolute inset-0 flex flex-col ${SLIDE_PADDING}`}>
-      <h2 className="font-headline font-bold text-[72px] leading-[1.1] text-on-surface">
+      <h2 className="font-headline text-[84px] leading-[1] text-on-surface">
         {content.title}
       </h2>
       <div className="relative mt-auto mb-auto">
         <div
           className="absolute left-[48px] right-[48px] top-[47px] h-[6px] rounded-full"
-          style={{ background: PIPELINE_GRADIENT }}
+          style={{ background: BRAND_STRIPE }}
         />
         <ol className="relative flex justify-between gap-[24px]">
           {content.steps.map((step, i) => (
@@ -19,7 +19,7 @@ export function AgendaSlide({ content }: { content: AgendaContent }) {
               <span className="flex h-[100px] w-[100px] items-center justify-center rounded-full border-[4px] border-primary bg-surface-container-lowest font-code font-medium text-[36px] text-primary">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <span className="font-headline font-semibold text-[32px] leading-[1.2] text-on-surface">
+              <span className="font-body font-semibold text-[34px] leading-[1.2] text-on-surface">
                 {step.title}
               </span>
               {step.description && (

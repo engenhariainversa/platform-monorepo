@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@repo/graphql/react";
 import { LOGIN, setAuthToken } from "@repo/graphql";
 import type { AuthPayload } from "@repo/types";
+import { Logo } from "@repo/ui/brand";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,9 +45,7 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="text-center space-y-4 mb-8">
-          <div className="w-16 h-16 mx-auto bg-surface-container-high rounded-2xl flex items-center justify-center">
-            <span className="text-3xl">🔐</span>
-          </div>
+          <Logo variant="imagotipo-empilhado" className="h-24 w-auto mx-auto text-on-surface" />
           <h1 className="font-headline text-2xl font-bold text-on-surface">
             Entrar no CMS
           </h1>

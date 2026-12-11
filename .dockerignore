@@ -1,7 +1,11 @@
-node_modules
-.next
-dist
-.turbo
+# `**/` matters: a bare `node_modules` only matches the folder at the context
+# root, so a nested apps/*/node_modules left on the host (symlinks into a host
+# .pnpm store) would be copied over the image's own install
+# (docs/lessons/2026-12-11-dockerignore-nested-node-modules.md).
+**/node_modules
+**/.next
+**/dist
+**/.turbo
 build
 .git
 .gitignore

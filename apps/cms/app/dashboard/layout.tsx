@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useQuery } from "@repo/graphql/react";
 import { ME, clearAuthToken } from "@repo/graphql";
 import type { User } from "@repo/types";
+import { Logo } from "@repo/ui/brand";
 
 const menuItems = [
   { label: "Dashboard", href: "/dashboard", icon: "📊", exact: true },
@@ -53,8 +54,8 @@ export default function DashboardLayout({
       <aside className="w-64 bg-surface-container-lowest border-r border-outline-variant flex flex-col">
         {/* Logo */}
         <div className="h-16 px-4 flex items-center gap-3 border-b border-outline-variant">
-          <span className="text-2xl">🤖</span>
-          <span className="font-headline font-bold text-primary text-sm">
+          <Logo className="h-8 w-auto text-on-surface" />
+          <span className="font-label font-semibold uppercase tracking-wider text-primary text-xs">
             CMS
           </span>
         </div>

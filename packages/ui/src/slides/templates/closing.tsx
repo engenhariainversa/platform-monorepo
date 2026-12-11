@@ -1,6 +1,7 @@
 import type { ClosingContent } from "@repo/slides";
 import type { SlideContext } from "../slide-renderer";
-import { PIPELINE_GRADIENT, SLIDE_PADDING } from "../canvas";
+import { BRAND_STRIPE, SLIDE_PADDING } from "../canvas";
+import { Logo } from "../../brand/logo";
 
 export function ClosingSlide({ content, context }: { content: ClosingContent; context: Required<SlideContext> }) {
   const links = content.showSocialLinks
@@ -8,12 +9,11 @@ export function ClosingSlide({ content, context }: { content: ClosingContent; co
     : [];
   return (
     <div className={`absolute inset-0 flex flex-col items-center justify-center text-center ${SLIDE_PADDING}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/logo-mascot.png" alt="" className="h-[260px] w-auto drop-shadow-[0_20px_50px_rgba(230,126,34,0.3)]" />
-      <h2 className="mt-[32px] font-headline font-extrabold text-[104px] leading-[1.05] text-on-surface">
+      <Logo variant="isotipo" title={null} className="h-[220px] w-auto text-primary" />
+      <h2 className="mt-[40px] font-headline text-[132px] leading-[0.95] text-on-surface">
         {content.title}
       </h2>
-      <div className="mt-[32px] h-[6px] w-[280px] rounded-full" style={{ background: PIPELINE_GRADIENT }} />
+      <div className="mt-[32px] h-[6px] w-[280px] rounded-full" style={{ background: BRAND_STRIPE }} />
       {content.message && (
         <p className="mt-[32px] max-w-[1300px] text-[34px] leading-[1.4] text-on-surface-variant">
           {content.message}

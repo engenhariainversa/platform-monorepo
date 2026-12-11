@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { SlideRenderer, type SlideContext } from "./slide-renderer";
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "./canvas";
 import { visibleSlides, type PlayerSlide } from "./navigation";
+import { THEME } from "../brand/tokens";
 
 export type PrintDeckProps = {
   slides: PlayerSlide[];
@@ -50,7 +51,7 @@ export function PrintDeck({ slides, context, autoPrint = true }: PrintDeckProps)
     <>
       <style>{`
         @page { size: ${SLIDE_WIDTH}px ${SLIDE_HEIGHT}px; margin: 0; }
-        html, body { margin: 0; padding: 0; background: #021525; }
+        html, body { margin: 0; padding: 0; background: ${THEME.background}; }
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       `}</style>
       <div style={{ width: SLIDE_WIDTH }}>

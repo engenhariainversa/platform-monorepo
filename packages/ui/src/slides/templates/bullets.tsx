@@ -4,7 +4,7 @@ import { SLIDE_PADDING } from "../canvas";
 export function BulletsSlide({ content }: { content: BulletsContent }) {
   return (
     <div className={`absolute inset-0 flex flex-col ${SLIDE_PADDING}`}>
-      <h2 className="font-headline font-bold text-[72px] leading-[1.1] text-on-surface">
+      <h2 className="font-headline text-[84px] leading-[1] text-on-surface">
         {content.title}
       </h2>
       <ul className="mt-[64px] space-y-[32px]">

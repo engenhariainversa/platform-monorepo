@@ -9,10 +9,10 @@ import type { HeroSection } from "@repo/types";
 type HeroInput = Omit<HeroSection, "id">;
 
 const emptyHero: HeroInput = {
-  title: "Construindo a maior escola mobile do zero",
+  title: "Desmontar para construir melhor.",
   subtitle:
-    "Acompanhe os bastidores técnicos reais através da nossa jornada Build in Public no YouTube. Aprenda engenharia de software de verdade, vendo como as coisas são feitas na prática.",
-  buttonText: "Acompanhar no YouTube",
+    "Desenvolvimento mobile do jeito que nunca te ensinaram: direto, acessível e sem enrolação. No YouTube, você vê cada projeto ser construído na prática, passo a passo.",
+  buttonText: "Assistir no YouTube",
   buttonUrl: "#",
 };
 

@@ -1,15 +1,15 @@
 "use client";
 
-import Image from "next/image";
+import { BRAND_TAGLINE, Logo } from "@repo/ui/brand";
 import { LANDING_PAGE_CONTENT } from "@repo/graphql";
 import type { LandingPageContent } from "@repo/types";
 import { useQuery } from "@repo/graphql/react";
 
+// Absolute paths, so the links also work from pages other than the home.
 const navLinks = [
-  { label: "Cursos", href: "#cursos" },
-  { label: "Episódios", href: "#episodios" },
-  { label: "Mentoria", href: "#mentoria" },
-  { label: "Sobre", href: "#sobre" },
+  { label: "Episódios", href: "/#episodios" },
+  { label: "Sobre", href: "/#sobre" },
+  { label: "Uso da marca", href: "/uso-da-marca" },
   // Legal links live here rather than under the newsletter widget, which is
   // hidden by default — they would disappear with it.
   { label: "Privacidade", href: "#" },
@@ -43,25 +43,11 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop grid grid-cols-1 md:grid-cols-12 gap-gutter">
         {/* Branding */}
         <div className="md:col-span-4 space-y-md">
-          <div className="flex items-center gap-sm">
-            <Image
-              src="/images/engenharia-inversa-logo.svg"
-              alt="Logo Engenharia Inversa"
-              width={32}
-              height={32}
-              className="h-8 w-8"
-            />
-            <Image
-              src="/images/engenharia-inversa.svg"
-              alt="Engenharia Inversa"
-              width={140}
-              height={28}
-              className="h-6 w-auto object-contain"
-            />
-          </div>
+          <Logo className="h-10 w-auto text-on-surface" />
+          <p className="font-headline text-2xl text-on-surface">{BRAND_TAGLINE}</p>
           <p className="font-body text-on-surface-variant text-sm">
-            A primeira escola de mobile focada em engenharia real e processos
-            transparentes. Do código ao deploy, sem segredos.
+            Desenvolvimento mobile do jeito que nunca te ensinaram: direto,
+            acessível e sem enrolação.
           </p>
         </div>
 
@@ -133,8 +119,8 @@ export function Footer() {
         {/* Copyright */}
         <div className="md:col-span-12 mt-xl pt-lg border-t border-outline-variant/30 text-center">
           <p className="font-code text-code-sm text-on-surface-variant opacity-60">
-            © {new Date().getFullYear()} Engenharia Inversa - Build in Public.
-            Todos os direitos reservados.
+            © {new Date().getFullYear()} Engenharia Inversa®. Todos os direitos
+            reservados.
           </p>
           <p className="font-code text-code-sm text-on-surface-variant opacity-60 mt-xs">
             8020 Digital Ltda · CNPJ 32.285.763/0001-12

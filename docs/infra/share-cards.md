@@ -5,10 +5,16 @@ is cached. Code: `apps/landing/lib/presentation-meta.ts`, `apps/landing/lib/og-i
 
 | URL | When | Cache-Control |
 |---|---|---|
-| `/apresentacoes/<slug>/og.png?v=<updatedAt ms>` | public deck, current `v` only | `public, max-age=0, s-maxage=300` |
+| `/apresentacoes/<slug>/og.png?v=<updatedAt ms>-d<design>` | public deck, current `v` only | `public, max-age=0, s-maxage=300` |
 | same, any other `v`, or a deck that is not public | | `404`, `no-store` |
-| `/og/apresentacao-privada.png` | private, members-only, trashed or missing deck | `public, max-age=86400, s-maxage=86400` |
-| `/og/link-de-apresentador.png` | presenter link page (`/apresentacoes/controle`) | same |
+| `/og/apresentacao-privada.png?v=<design>` | private, members-only, trashed or missing deck | `public, max-age=86400, s-maxage=86400` |
+| `/og/link-de-apresentador.png?v=<design>` | presenter link page (`/apresentacoes/controle`) | same |
+| `/og/site.png?v=<design>` | every other page (root layout default) | same |
+
+`<design>` is `OG_CARD_DESIGN` in `presentation-meta.ts`, the revision of the card's look
+(`2` since the EI-58 rebrand). Chat apps cache a card by URL with no expiry, so a redesign
+must change every card URL: bump it whenever the card changes visually. The fixed-card
+routes ignore the query; it exists only to give scrapers and the edge a new URL.
 
 - `updatedAt` moves on every edit, slide change, visibility change and trip to the trash,
   so a deck that turns private gets a new image URL and its old one answers 404. The

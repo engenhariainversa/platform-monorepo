@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { PlayCircle } from "@repo/ui";
+import { Logo, PlayCircle } from "@repo/ui";
 import { LANDING_PAGE_CONTENT } from "@repo/graphql";
 import type { LandingPageContent } from "@repo/types";
 import { useQuery } from "@repo/graphql/react";
@@ -10,10 +9,10 @@ import { useQuery } from "@repo/graphql/react";
 // episodes sections it falls back to this baked-in copy while the CMS content
 // is loading or if the API is unreachable — never a blank hero.
 const FALLBACK = {
-  title: "Construindo a maior escola mobile do zero",
+  title: "Desmontar para construir melhor.",
   subtitle:
-    "Acompanhe os bastidores técnicos reais através da nossa jornada Build in Public no YouTube. Aprenda engenharia de software de verdade, vendo como as coisas são feitas na prática.",
-  buttonText: "Acompanhar no YouTube",
+    "Desenvolvimento mobile do jeito que nunca te ensinaram: direto, acessível e sem enrolação. No YouTube, você vê cada projeto ser construído na prática, passo a passo.",
+  buttonText: "Assistir no YouTube",
   buttonUrl: "#",
 };
 
@@ -26,29 +25,20 @@ export function Hero() {
 
   const hero = data?.heroSection ?? FALLBACK;
 
-  // `isolate` on the section matters: the mascot animates `transform` forever
-  // and carries a drop-shadow filter, so the browser keeps it on its own
-  // compositor layer. The navbar and the mobile menu are the only elements on
-  // the page using backdrop-filter, and a backdrop has to sample whatever is
-  // painted beneath it — an uncontained animating layer gets sampled
-  // inconsistently and flashes above the blur instead of sitting behind it.
-  // Making the hero its own stacking context keeps that layer contained below.
+  // `isolate` keeps the hero its own stacking context, so nothing in it can
+  // paint above the navbar's backdrop blur.
   return (
     <section
       id="hero"
       className="pt-[140px] pb-lg md:pt-xl md:pb-xl px-margin-mobile md:px-margin-desktop md:min-h-[80vh] flex items-center relative isolate overflow-hidden"
     >
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-lg md:gap-xl items-center relative z-10">
-        {/* Mascot — appears FIRST on mobile (above text), SECOND on desktop (right side) */}
-        <div className="md:col-span-5 md:order-2 relative flex justify-center">
-          <div className="absolute -inset-20 bg-primary/10 blur-[100px] rounded-full" />
-          <Image
-            src="/images/logo-mascot.png"
-            alt="Engenharia Inversa Mascot"
-            width={450}
-            height={450}
-            className="w-40 md:w-full max-w-[450px] relative drop-shadow-[0_20px_50px_rgba(230,126,34,0.3)] animate-float"
-            priority
+        {/* Brand symbol — FIRST on mobile (above text), SECOND on desktop (right side) */}
+        <div className="md:col-span-5 md:order-2 flex justify-center">
+          <Logo
+            variant="isotipo"
+            title={null}
+            className="w-32 md:w-full max-w-[380px] h-auto text-primary"
           />
         </div>
 
@@ -82,8 +72,8 @@ export function Hero() {
 }
 
 // Placeholder shown while the hero content is being fetched. Mirrors the real
-// layout (mascot + headline/subtitle/CTA) so the section doesn't shift once
-// data arrives. The mascot renders as-is since it isn't CMS-managed.
+// layout (symbol + headline/subtitle/CTA) so the section doesn't shift once
+// data arrives. The symbol renders as-is since it isn't CMS-managed.
 function HeroSkeleton() {
   return (
     <section
@@ -92,16 +82,12 @@ function HeroSkeleton() {
       className="pt-[140px] pb-lg md:pt-xl md:pb-xl px-margin-mobile md:px-margin-desktop md:min-h-[80vh] flex items-center relative isolate overflow-hidden"
     >
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-lg md:gap-xl items-center relative z-10">
-        {/* Mascot — not CMS-managed, so shown for real even in the skeleton */}
-        <div className="md:col-span-5 md:order-2 relative flex justify-center">
-          <div className="absolute -inset-20 bg-primary/10 blur-[100px] rounded-full" />
-          <Image
-            src="/images/logo-mascot.png"
-            alt="Engenharia Inversa Mascot"
-            width={450}
-            height={450}
-            className="w-40 md:w-full max-w-[450px] relative drop-shadow-[0_20px_50px_rgba(230,126,34,0.3)] animate-float"
-            priority
+        {/* Brand symbol — not CMS-managed, so shown for real even in the skeleton */}
+        <div className="md:col-span-5 md:order-2 flex justify-center">
+          <Logo
+            variant="isotipo"
+            title={null}
+            className="w-32 md:w-full max-w-[380px] h-auto text-primary"
           />
         </div>
 
