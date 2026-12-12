@@ -1,8 +1,6 @@
 import {
   Resolver,
   Query,
-  Mutation,
-  Args,
   Field,
   ObjectType,
   ID,
@@ -34,16 +32,5 @@ export class AppResolver {
   @Query(() => [CmsPageType])
   async pages(): Promise<CmsPageType[]> {
     return prisma.cmsPage.findMany();
-  }
-
-  @Mutation(() => CmsPageType)
-  async createPage(
-    @Args("slug") slug: string,
-    @Args("title") title: string,
-    @Args("content") content: string,
-  ): Promise<CmsPageType> {
-    return prisma.cmsPage.create({
-      data: { slug, title, content },
-    });
   }
 }

@@ -38,13 +38,27 @@ export interface SocketRequest {
 
 const MAX_VIEWER_ID = 64;
 
+/** Loopback, RFC 1918 and IPv6 ULA/link-local: where the local nginx connects from. */
+function isLocalPeer(address: string): boolean {
+  if (address === "::1" || address.startsWith("127.")) return true;
+  if (address.startsWith("10.") || address.startsWith("192.168.")) return true;
+  const m = /^172\.(\d+)\./.exec(address);
+  if (m && Number(m[1]) >= 16 && Number(m[1]) <= 31) return true;
+  return /^f[cd]/i.test(address) || /^fe80:/i.test(address);
+}
+
+/**
+ * The viewer's IP, for the per-IP socket cap. CF-Connecting-IP (set by
+ * Cloudflare, passed on by nginx) is believed only when the connection comes
+ * from the local proxy; anyone reaching the port directly could write it.
+ * X-Forwarded-For is never read: its first hop is whatever the client sent.
+ */
 export function clientIp(headers: IncomingHttpHeaders, remoteAddress: string | undefined): string {
+  if (!remoteAddress) return "unknown";
+  const peer = remoteAddress.startsWith("::ffff:") ? remoteAddress.slice(7) : remoteAddress;
   const cf = headers["cf-connecting-ip"];
-  if (typeof cf === "string" && cf) return cf;
-  const forwarded = headers["x-forwarded-for"];
-  const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
-  if (first) return first;
-  return remoteAddress ?? "unknown";
+  if (isLocalPeer(peer) && typeof cf === "string" && cf) return cf;
+  return peer;
 }
 
 /**

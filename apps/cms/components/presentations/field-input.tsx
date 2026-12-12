@@ -243,7 +243,7 @@ function ImageInput({ field, path, value, issues, onChange }: FieldInputProps) {
       <div className="flex gap-2 items-center">
         <label className="text-xs bg-surface-container-high px-3 py-2 rounded-lg cursor-pointer hover:bg-surface-container-highest whitespace-nowrap">
           {uploading ? "Enviando..." : "Enviar imagem"}
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => void handleFile(e.target.files?.[0])} />
         </label>
         <input
           className={inputClass}
