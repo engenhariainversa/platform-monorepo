@@ -13,6 +13,7 @@ import {
 import { Navbar } from "../../components/navbar";
 import { Footer } from "../../components/footer";
 import { CopyValue } from "../../components/brand/copy-value";
+import { SectionIndex } from "../../components/brand/section-index";
 import { APPROVED_PAIRS, BRAND_ZIP, CONSTRUCTIONS, hex, logoFile } from "../../lib/brand-guide";
 import { siteMetadata, siteUrl } from "../../lib/presentation-meta";
 
@@ -49,20 +50,7 @@ export default function UsoDaMarcaPage() {
       <main className="pt-20">
         <Hero />
         <div className="max-w-7xl mx-auto px-margin-mobile md:px-margin-desktop grid grid-cols-1 lg:grid-cols-12 gap-lg pb-xl">
-          <nav aria-label="Nesta página" className="hidden lg:block lg:col-span-3">
-            <ul className="sticky top-28 space-y-xs border-l border-outline-variant">
-              {SECTIONS.map((section) => (
-                <li key={section.id}>
-                  <a
-                    href={`#${section.id}`}
-                    className="block -ml-px border-l-2 border-transparent pl-md py-xs text-on-surface-variant hover:text-on-surface hover:border-primary transition-colors"
-                  >
-                    {section.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <SectionIndex sections={SECTIONS} label="Nesta página" />
           <div className="lg:col-span-9 space-y-xl">
             <LogoSection />
             <ClearSpaceSection />
@@ -100,7 +88,7 @@ function Hero() {
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-28 space-y-md">
+    <section id={id} tabIndex={-1} className="scroll-mt-28 space-y-md focus:outline-none">
       <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">{title}</h2>
       <div className="max-w-2xl text-on-surface-variant space-y-sm">{intro}</div>
       <div className="pt-sm">{children}</div>
