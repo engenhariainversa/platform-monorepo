@@ -1,0 +1,23 @@
+Engenharia Inversa® — arquivos da marca
+
+Guia completo: https://engenhariainversa.com.br/uso-da-marca
+
+svg/  vetores, para qualquer tamanho
+png/  fundo transparente, 2000 px de largura
+
+Versões: imagotipo (horizontal), imagotipo-empilhado, imagotipo-contorno,
+isotipo, isotipo-contorno, logotipo — cada uma em azul, amarelo, laranja,
+verde, preto e branco.
+
+Cores
+  Azul     #227DDA   RGB 34, 125, 218   (primária)
+  Amarelo  #F8D823   RGB 248, 216, 35
+  Laranja  #EC5F2D   RGB 236, 95, 45
+  Verde    #2CC05E   RGB 44, 192, 94
+  Preto    #272525   RGB 39, 37, 37
+  Branco   #F9F8F7   RGB 249, 248, 247
+
+Regras essenciais
+  - Não distorça, gire, recolora fora da paleta nem aplique sombra ou degradê.
+  - Mantenha a área de proteção (um quarto da altura do símbolo, em volta).
+  - Use sobre fundo liso com contraste; veja as combinações aprovadas no guia.

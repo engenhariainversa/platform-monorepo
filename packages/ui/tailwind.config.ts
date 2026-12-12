@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { BRAND_COLORS, THEME } from "./src/brand/tokens";
 
 const config: Config = {
   darkMode: "class",
@@ -10,81 +11,95 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // Engenharia Inversa brand (src/brand/tokens.ts). The semantic names are
+      // the ones the components already use; only their values changed with the
+      // EI-58 rebrand: primary = azul, secondary = amarelo, tertiary = verde,
+      // surfaces = tints of the brand black, text = the brand white.
       colors: {
+        brand: {
+          azul: BRAND_COLORS.azul.hex,
+          amarelo: BRAND_COLORS.amarelo.hex,
+          verde: BRAND_COLORS.verde.hex,
+          laranja: BRAND_COLORS.laranja.hex,
+          preto: BRAND_COLORS.preto.hex,
+          branco: BRAND_COLORS.branco.hex,
+        },
+
         // Surface & Background
         surface: {
-          DEFAULT: "#021525",
-          dim: "#021525",
-          bright: "#293b4d",
+          DEFAULT: THEME.background,
+          dim: THEME.surfaceLowest,
+          bright: THEME.surfaceBright,
         },
         "surface-container": {
-          lowest: "#000f1e",
-          low: "#091d2e",
-          DEFAULT: "#0e2132",
-          high: "#192b3d",
-          highest: "#243648",
+          lowest: THEME.surfaceLowest,
+          low: THEME.surfaceLow,
+          DEFAULT: THEME.surface,
+          high: THEME.surfaceHigh,
+          highest: THEME.surfaceHighest,
         },
         "on-surface": {
-          DEFAULT: "#d1e4fb",
-          variant: "#dcc1b1",
+          DEFAULT: THEME.onSurface,
+          variant: THEME.onSurfaceVariant,
         },
-        "inverse-surface": "#d1e4fb",
-        "inverse-on-surface": "#203243",
-        background: "#021525",
-        "on-background": "#d1e4fb",
-        "surface-variant": "#243648",
-        "surface-tint": "#ffb783",
+        "inverse-surface": THEME.onSurface,
+        "inverse-on-surface": THEME.background,
+        background: THEME.background,
+        "on-background": THEME.onSurface,
+        "surface-variant": THEME.surfaceHighest,
+        "surface-tint": BRAND_COLORS.azul.hex,
 
         // Outline
         outline: {
-          DEFAULT: "#a48c7d",
-          variant: "#564337",
+          DEFAULT: THEME.outline,
+          variant: THEME.outlineVariant,
         },
 
-        // Primary (Orange)
+        // Primary (Azul)
         primary: {
-          DEFAULT: "#ffb783",
-          container: "#e67e22",
-          fixed: "#ffdcc5",
-          "fixed-dim": "#ffb783",
+          DEFAULT: BRAND_COLORS.azul.hex,
+          container: BRAND_COLORS.azul.hex,
+          fixed: "#D3E5F8",
+          "fixed-dim": "#7FB5EC",
         },
         "on-primary": {
-          DEFAULT: "#4f2500",
-          container: "#502600",
-          fixed: "#301400",
-          "fixed-variant": "#713700",
+          DEFAULT: BRAND_COLORS.azul.on,
+          container: BRAND_COLORS.azul.on,
+          fixed: "#0B2A49",
+          "fixed-variant": "#134A82",
         },
-        "inverse-primary": "#944a00",
+        "inverse-primary": "#1B64AE",
 
-        // Secondary (Yellow)
+        // Secondary (Amarelo)
         secondary: {
-          DEFAULT: "#ffdd74",
-          container: "#ebbf01",
-          fixed: "#ffe084",
-          "fixed-dim": "#eec209",
+          DEFAULT: BRAND_COLORS.amarelo.hex,
+          container: BRAND_COLORS.amarelo.hex,
+          fixed: "#FCEF9F",
+          "fixed-dim": BRAND_COLORS.amarelo.hex,
         },
         "on-secondary": {
-          DEFAULT: "#3c2f00",
-          container: "#624e00",
-          fixed: "#231b00",
-          "fixed-variant": "#574500",
+          DEFAULT: BRAND_COLORS.amarelo.on,
+          container: BRAND_COLORS.amarelo.on,
+          fixed: BRAND_COLORS.amarelo.on,
+          "fixed-variant": "#5C4F00",
         },
 
-        // Tertiary (Blue)
+        // Tertiary (Verde)
         tertiary: {
-          DEFAULT: "#92ccff",
-          container: "#3fa0e4",
-          fixed: "#cce5ff",
-          "fixed-dim": "#92ccff",
+          DEFAULT: BRAND_COLORS.verde.hex,
+          container: BRAND_COLORS.verde.hex,
+          fixed: "#C3EECF",
+          "fixed-dim": BRAND_COLORS.verde.hex,
         },
         "on-tertiary": {
-          DEFAULT: "#003351",
-          container: "#003452",
-          fixed: "#001d31",
-          "fixed-variant": "#004b73",
+          DEFAULT: BRAND_COLORS.verde.on,
+          container: BRAND_COLORS.verde.on,
+          fixed: "#0B3A1C",
+          "fixed-variant": "#17602F",
         },
 
-        // Error
+        // Error — functional, kept apart from the brand oranges so an error
+        // never reads as an accent.
         error: {
           DEFAULT: "#ffb4ab",
           container: "#93000a",
@@ -109,34 +124,37 @@ const config: Config = {
       },
 
       // Typography
+      // Realce is the display face (always uppercase — see .font-headline in
+      // each app's globals.css); Overused Grotesk carries text and interface.
+      // Code stays monospaced: the brand book has no rule for it.
       fontFamily: {
-        headline: ["Sora", "sans-serif"],
-        body: ["JetBrains Mono", "monospace"],
-        label: ["Hanken Grotesk", "sans-serif"],
-        code: ["JetBrains Mono", "monospace"],
+        headline: ["Realce", "Overused Grotesk", "sans-serif"],
+        body: ["Overused Grotesk", "system-ui", "sans-serif"],
+        label: ["Overused Grotesk", "system-ui", "sans-serif"],
+        code: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
       fontSize: {
+        // Realce is a condensed display face: it needs more size than a
+        // grotesk to carry the same weight, and tighter leading in caps.
         "headline-xl": [
-          "48px",
+          "64px",
           {
-            lineHeight: "56px",
-            letterSpacing: "-0.02em",
-            fontWeight: "800",
+            lineHeight: "60px",
+            letterSpacing: "-0.025em",
           },
         ],
         "headline-lg": [
-          "32px",
+          "44px",
           {
-            lineHeight: "40px",
-            letterSpacing: "-0.01em",
-            fontWeight: "700",
+            lineHeight: "44px",
+            letterSpacing: "-0.025em",
           },
         ],
         "headline-lg-mobile": [
-          "28px",
+          "38px",
           {
-            lineHeight: "36px",
-            fontWeight: "700",
+            lineHeight: "38px",
+            letterSpacing: "-0.025em",
           },
         ],
         "body-md": [
@@ -162,13 +180,14 @@ const config: Config = {
         ],
       },
 
-      // Border Radius — tight, disciplined corners
+      // Border Radius — the brand's shapes start from a square with generously
+      // rounded corners, never sharp and never a full pill.
       borderRadius: {
-        sm: "0.125rem",
-        DEFAULT: "0.25rem",
-        md: "0.375rem",
-        lg: "0.5rem",
-        xl: "0.75rem",
+        sm: "0.25rem",
+        DEFAULT: "0.375rem",
+        md: "0.5rem",
+        lg: "0.75rem",
+        xl: "1rem",
         full: "9999px",
       },
 

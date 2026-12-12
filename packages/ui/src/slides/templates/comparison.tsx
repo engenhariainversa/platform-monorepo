@@ -32,7 +32,7 @@ function Column({ side, highlighted }: { side: Side; highlighted: boolean }) {
 export function ComparisonSlide({ content }: { content: ComparisonContent }) {
   return (
     <div className={`absolute inset-0 flex flex-col ${SLIDE_PADDING}`}>
-      <h2 className="font-headline font-bold text-[64px] leading-[1.1] text-on-surface">
+      <h2 className="font-headline text-[76px] leading-[1] text-on-surface">
         {content.title}
       </h2>
       <div className="mt-[56px] grid flex-1 grid-cols-2 items-start gap-[48px]">

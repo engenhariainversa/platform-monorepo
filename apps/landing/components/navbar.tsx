@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import { Menu, X } from "@repo/ui";
+import { usePathname } from "next/navigation";
+import { Logo, Menu, X } from "@repo/ui";
 import { LANDING_PAGE_CONTENT } from "@repo/graphql";
 import type { LandingPageContent } from "@repo/types";
 import { useQuery } from "@repo/graphql/react";
@@ -19,6 +19,10 @@ const navLinks = [
 const NAV_HEIGHT = 80;
 
 export function Navbar() {
+  // Section tracking only makes sense on the home page, where the sections
+  // live. Elsewhere (e.g. /uso-da-marca) the links point back to the home
+  // sections and are all shown.
+  const onHome = usePathname() === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   // null until the effect has looked at the page; every link is shown until
@@ -34,6 +38,7 @@ export function Navbar() {
   const { data } = useQuery<LandingPageContent>(LANDING_PAGE_CONTENT);
 
   useEffect(() => {
+    if (!onHome) return;
     const sections = navLinks
       .map((link) => document.getElementById(link.href.slice(1)))
       .filter((element): element is HTMLElement => element !== null);
@@ -74,12 +79,13 @@ export function Navbar() {
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [data]);
+  }, [data, onHome]);
 
-  const isActive = (href: string) => href.slice(1) === activeId;
+  const isActive = (href: string) => onHome && href.slice(1) === activeId;
 
-  const visibleLinks =
-    presentIds === null
+  const visibleLinks = !onHome
+    ? navLinks.map((link) => ({ ...link, href: `/${link.href}` }))
+    : presentIds === null
       ? navLinks
       : navLinks.filter((link) => presentIds.includes(link.href.slice(1)));
 
@@ -91,22 +97,9 @@ export function Navbar() {
       {/* Top bar */}
       <div className="h-20 px-margin-mobile md:px-margin-desktop flex justify-between items-center max-w-7xl mx-auto w-full">
         {/* Logo */}
-        <div className="flex items-center gap-sm">
-          <Image
-            src="/images/engenharia-inversa-logo.svg"
-            alt="Logo Engenharia Inversa"
-            width={40}
-            height={40}
-            className="h-10 w-10 object-contain"
-          />
-          <Image
-            src="/images/engenharia-inversa.svg"
-            alt="Engenharia Inversa"
-            width={160}
-            height={32}
-            className="h-7 w-auto object-contain hidden sm:block"
-          />
-        </div>
+        <a href="/" className="flex items-center text-on-surface hover:text-primary transition-colors">
+          <Logo className="h-10 w-auto" title="Engenharia Inversa — início" />
+        </a>
 
         {/* Desktop Navigation Links */}
         <div className="hidden md:flex items-center gap-lg ml-auto">

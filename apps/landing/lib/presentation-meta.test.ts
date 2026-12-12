@@ -112,7 +112,7 @@ describe("urls", () => {
 
   it("versions the image URL with the last update", () => {
     expect(presentationImageUrl(deck(), BASE)).toBe(
-      `${BASE}/apresentacoes/como-criar-um-site-em-15-minutos/og.png?v=${Date.parse("2026-10-02T12:00:00.000Z")}`,
+      `${BASE}/apresentacoes/como-criar-um-site-em-15-minutos/og.png?v=${Date.parse("2026-10-02T12:00:00.000Z")}-d2`,
     );
   });
 });
@@ -122,7 +122,7 @@ describe("presentationMetadata", () => {
     const metadata = presentationMetadata(deck(), BASE);
     const url = `${BASE}/apresentacoes/como-criar-um-site-em-15-minutos`;
     const image = {
-      url: `${url}/og.png?v=${Date.parse("2026-10-02T12:00:00.000Z")}`,
+      url: `${url}/og.png?v=${Date.parse("2026-10-02T12:00:00.000Z")}-d2`,
       width: 1200,
       height: 630,
       type: "image/png",
@@ -149,7 +149,7 @@ describe("presentationMetadata", () => {
 
   it("gives a missing, private or trashed deck one fixed card that names nothing", () => {
     const image = {
-      url: `${BASE}/og/apresentacao-privada.png`,
+      url: `${BASE}/og/apresentacao-privada.png?v=2`,
       width: 1200,
       height: 630,
       type: "image/png",
@@ -186,23 +186,26 @@ describe("presenterLinkMetadata", () => {
     expect(metadata.referrer).toBe("no-referrer");
     expect(metadata.openGraph).toMatchObject({
       title: "Link de apresentador",
-      images: [{ url: `${BASE}/og/link-de-apresentador.png`, width: 1200, height: 630 }],
+      images: [{ url: `${BASE}/og/link-de-apresentador.png?v=2`, width: 1200, height: 630 }],
     });
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image", title: "Link de apresentador" });
   });
 });
 
 describe("image version", () => {
-  const version = String(Date.parse("2026-10-02T12:00:00.000Z"));
+  const ms = Date.parse("2026-10-02T12:00:00.000Z");
+  const version = `${ms}-d2`;
 
-  it("is the last update in milliseconds", () => {
+  it("is the last update in milliseconds plus the card design revision", () => {
     expect(presentationImageVersion(deck())).toBe(version);
     expect(presentationImageVersion(deck({ updatedAt: "not a date" }))).toBeNull();
   });
 
   it("accepts only the current version", () => {
     expect(isCurrentImageVersion(deck(), version)).toBe(true);
-    expect(isCurrentImageVersion(deck(), String(Number(version) - 1))).toBe(false);
+    expect(isCurrentImageVersion(deck(), `${ms - 1}-d2`)).toBe(false);
+    // A URL from before the EI-58 redesign must not be served (and cached) as the new card.
+    expect(isCurrentImageVersion(deck(), String(ms))).toBe(false);
     expect(isCurrentImageVersion(deck(), null)).toBe(false);
     expect(isCurrentImageVersion(deck({ updatedAt: "not a date" }), null)).toBe(true);
   });

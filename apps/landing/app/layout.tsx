@@ -1,12 +1,16 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { ApolloWrapper } from "@repo/graphql/react";
+import { THEME } from "@repo/ui/brand";
+import { siteMetadata } from "../lib/presentation-meta";
 
-export const metadata: Metadata = {
-  title: "Engenharia Inversa | Build in Public Mobile School",
-  description:
-    "A primeira escola de mobile focada em engenharia real e processos transparentes. Acompanhe os bastidores técnicos reais da nossa jornada Build in Public.",
-};
+// A function rather than a constant, so siteUrl() reads LANDING_URL when the
+// metadata is generated instead of when the module is first imported.
+export function generateMetadata(): Metadata {
+  return siteMetadata();
+}
+
+export const viewport: Viewport = { themeColor: THEME.background };
 
 export default function RootLayout({
   children,
@@ -15,7 +19,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className="dark">
-      <body className="technical-grid min-h-screen">
+      <body className="min-h-screen">
         <ApolloWrapper live>{children}</ApolloWrapper>
       </body>
     </html>

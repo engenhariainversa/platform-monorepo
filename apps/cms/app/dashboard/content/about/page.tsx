@@ -9,11 +9,11 @@ import type { AboutSection } from "@repo/types";
 type AboutInput = Omit<AboutSection, "id">;
 
 const emptyAbout: AboutInput = {
-  title: "A Escola do Futuro",
+  title: "Desmontamos o caminho",
   body: [
-    "A Engenharia Inversa não é apenas uma escola de cursos. É uma fábrica de software que opera de portas abertas. Nosso diferencial é a transparência absoluta.",
-    "Enquanto outros ensinam apenas a sintaxe, nós ensinamos o \"porquê\". Mostramos os erros de arquitetura, as refatorações difíceis e as decisões técnicas que ninguém te conta nos cursos tradicionais.",
-    "Nosso modelo Build in Public garante que você veja o projeto crescendo, evoluindo e sendo testado em produção real.",
+    "A curiosidade de entender como as coisas funcionam por dentro é o que separa quem usa de quem constrói.",
+    "Nós pegamos o que é complexo e desmontamos. Mostramos como funciona por dentro. Devolvemos de um jeito que faz sentido: sem enrolação, sem filtro e sem atalho falso. É isso que engenharia inversa significa.",
+    "Não importa se você está dando o primeiro passo, em transição de carreira ou adicionando mais uma stack ao seu repertório. O caminho existe, e ele pode ser mais curto, mais claro e mais honesto do que você imagina.",
   ].join("\n\n"),
   stat1Value: "100+",
   stat1Label: "Horas de Live",

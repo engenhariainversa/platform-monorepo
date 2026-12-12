@@ -9,7 +9,7 @@ export function CodeSlide({ content }: { content: CodeContent }) {
   return (
     <div className={`absolute inset-0 flex flex-col ${SLIDE_PADDING}`}>
       {content.title && (
-        <h2 className="font-headline font-bold text-[56px] leading-[1.1] text-on-surface">
+        <h2 className="font-headline text-[66px] leading-[1] text-on-surface">
           {content.title}
         </h2>
       )}

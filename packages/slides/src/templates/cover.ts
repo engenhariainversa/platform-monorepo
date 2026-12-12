@@ -13,7 +13,7 @@ export const coverSchema = obj({
 export const cover = {
   key: "cover",
   label: "Capa",
-  description: "Abertura: rótulo, título, subtítulo e data, com o mascote à direita.",
+  description: "Abertura: rótulo, título, subtítulo e data, com o símbolo da marca à direita.",
   schema: coverSchema,
   defaults: {
     label: "LIVE",
@@ -33,6 +33,6 @@ export const cover = {
     { name: "title", label: "Título", kind: "text", maxLength: 90 },
     { name: "subtitle", label: "Subtítulo", kind: "textarea", optional: true, maxLength: 200 },
     { name: "date", label: "Data", kind: "text", optional: true, maxLength: 40 },
-    { name: "showMascot", label: "Mostrar mascote", kind: "boolean" },
+    { name: "showMascot", label: "Mostrar símbolo da marca", kind: "boolean" },
   ],
 } satisfies SlideTemplateDefinition<typeof coverSchema, "cover">;

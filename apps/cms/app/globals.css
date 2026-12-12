@@ -1,8 +1,48 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=Hanken+Grotesk:wght@400;600&display=swap');
+/* Brand typefaces (EI-58), self-hosted from public/fonts.
+   Realce — display, always uppercase. Free for personal and commercial use
+   (Plau, see fonts/realce-LEIA-ME.txt). Single Black weight: the 100–900 range
+   keeps the browser from synthesising a faux bold over it.
+   Overused Grotesk — text and interface. SIL OFL 1.1 (fonts/overused-grotesk-OFL.txt).
+   JetBrains Mono stays for code only. */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+
+@font-face {
+  font-family: "Realce";
+  src: url("/fonts/realce-black.otf") format("opentype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/overused-grotesk-vf.woff2") format("woff2-variations"),
+    url("/fonts/overused-grotesk-vf.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer utilities {
+  /* Realce is set in caps, always, with the brand's -25 tracking. */
+  .font-headline {
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
+  }
+
+  /* An editable title must show what is stored: no forced caps, and the text
+     face, since Realce is a caps display font. */
+  input.font-headline,
+  textarea.font-headline {
+    font-family: "Overused Grotesk", system-ui, sans-serif;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+}
 
 @layer base {
   body {

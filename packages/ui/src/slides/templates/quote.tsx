@@ -6,7 +6,7 @@ export function QuoteSlide({ content }: { content: QuoteContent }) {
   return (
     <div className={`absolute inset-0 flex flex-col justify-center ${SLIDE_PADDING}`}>
       <span className="font-headline font-extrabold text-[240px] leading-[0.6] text-primary/30">“</span>
-      <blockquote className="mt-[24px] max-w-[1500px] font-headline font-semibold text-[64px] leading-[1.25] text-on-surface">
+      <blockquote className="mt-[24px] max-w-[1500px] font-body font-semibold text-[60px] leading-[1.25] tracking-[-0.01em] text-on-surface">
         {content.quote}
       </blockquote>
       {attribution && (

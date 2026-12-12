@@ -49,7 +49,7 @@ export function EpisodesSection() {
             <h2 className="font-headline text-headline-lg text-on-surface">
               Episódios Recentes
             </h2>
-            <div className="h-1 w-32 pipeline-line rounded-full" />
+            <div className="h-1 w-32 brand-stripe rounded-full" />
           </div>
           {/* CTA is CMS-managed; omitted entirely until an admin configures it. */}
           {button && (

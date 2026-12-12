@@ -1,4 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Brand typefaces (EI-58), self-hosted from public/fonts.
+   Realce — display, always uppercase. Free for personal and commercial use
+   (Plau, see fonts/realce-LEIA-ME.txt). Single Black weight: the 100–900 range
+   keeps the browser from synthesising a faux bold over it.
+   Overused Grotesk — text and interface. SIL OFL 1.1 (fonts/overused-grotesk-OFL.txt).
+   JetBrains Mono stays for code only. */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+
+@font-face {
+  font-family: "Realce";
+  src: url("/fonts/realce-black.otf") format("opentype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Overused Grotesk";
+  src: url("/fonts/overused-grotesk-vf.woff2") format("woff2-variations"),
+    url("/fonts/overused-grotesk-vf.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -27,28 +50,24 @@
 }
 
 @layer utilities {
-  /* Technical dot grid background */
-  .technical-grid {
-    background-image: radial-gradient(rgba(164, 140, 125, 0.1) 1px, transparent 1px);
-    background-size: 32px 32px;
+  /* Brand stripe: the four accents as flat, equal bands (BRAND_STRIPE in
+     @repo/ui/brand). It replaces the old gradient "pipeline" line. */
+  .brand-stripe {
+    background: linear-gradient(90deg, #227DDA 0%, #227DDA 25%, #F8D823 25%, #F8D823 50%, #2CC05E 50%, #2CC05E 75%, #EC5F2D 75%, #EC5F2D 100%);
   }
 
-  /* Pipeline gradient line */
-  .pipeline-line {
-    background: linear-gradient(90deg, #ffb783 0%, #ebbf01 50%, #243648 100%);
-  }
-
-  /* Glow effect on hover */
+  /* Hover lift for primary buttons: a flat brand-blue ring, no glow. */
   .glow-primary {
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
   .glow-primary:hover {
-    box-shadow: 0 0 15px rgba(230, 126, 34, 0.4);
+    box-shadow: 0 0 0 3px rgba(34, 125, 218, 0.35);
   }
 
-  /* Float animation for mascot */
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
+  /* Realce is set in caps, always, with the brand's -25 tracking. */
+  .font-headline {
+    text-transform: uppercase;
+    letter-spacing: -0.025em;
   }
 
   /* Line clamp for card text */
@@ -57,14 +76,5 @@
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-20px);
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Logo } from "@repo/ui";
 import { LANDING_PAGE_CONTENT } from "@repo/graphql";
 import type { LandingPageContent } from "@repo/types";
 import { useQuery } from "@repo/graphql/react";
@@ -9,11 +9,11 @@ import { useQuery } from "@repo/graphql/react";
 // baked-in copy while the CMS content loads or if the API is unreachable. The
 // body is plain text with blank lines between paragraphs.
 const FALLBACK = {
-  title: "A Escola do Futuro",
+  title: "Desmontamos o caminho",
   body: [
-    "A Engenharia Inversa não é apenas uma escola de cursos. É uma fábrica de software que opera de portas abertas. Nosso diferencial é a transparência absoluta.",
-    'Enquanto outros ensinam apenas a sintaxe, nós ensinamos o "porquê". Mostramos os erros de arquitetura, as refatorações difíceis e as decisões técnicas que ninguém te conta nos cursos tradicionais.',
-    "Nosso modelo Build in Public garante que você veja o projeto crescendo, evoluindo e sendo testado em produção real.",
+    "A curiosidade de entender como as coisas funcionam por dentro é o que separa quem usa de quem constrói.",
+    "Nós pegamos o que é complexo e desmontamos. Mostramos como funciona por dentro. Devolvemos de um jeito que faz sentido: sem enrolação, sem filtro e sem atalho falso. É isso que engenharia inversa significa.",
+    "Não importa se você está dando o primeiro passo, em transição de carreira ou adicionando mais uma stack ao seu repertório. O caminho existe, e ele pode ser mais curto, mais claro e mais honesto do que você imagina.",
   ].join("\n\n"),
   stat1Value: "100+",
   stat1Label: "Horas de Live",
@@ -99,11 +99,11 @@ export function AboutSection() {
           </div>
         )}
 
-        {/* Pipeline de Aprendizado */}
+        {/* Learning path */}
         <div className="relative bg-surface-container-high p-lg rounded-xl border border-outline-variant overflow-hidden">
           <div className="space-y-lg relative z-10">
             <h3 className="font-code text-code-sm text-primary uppercase tracking-widest mb-md">
-              Pipeline de Aprendizado
+              Passo a passo
             </h3>
 
             {pipelineSteps.map((step, i) => (
@@ -136,16 +136,9 @@ export function AboutSection() {
             ))}
           </div>
 
-          {/* Ghost Logo */}
+          {/* Ghost symbol */}
           <div className="absolute bottom-0 right-0 p-lg opacity-10">
-            <Image
-              src="/images/logo-mascot.png"
-              alt=""
-              width={256}
-              height={256}
-              className="w-64 grayscale"
-              aria-hidden="true"
-            />
+            <Logo variant="simbolo" title={null} className="w-56 h-auto text-on-surface" />
           </div>
         </div>
       </div>

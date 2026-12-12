@@ -9,12 +9,13 @@ export function PointerLayer({ pointer }: { pointer: LivePointer | null }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute h-[28px] w-[28px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-container"
+      className="pointer-events-none absolute h-[28px] w-[28px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-laranja"
       style={{
         left: `${pointer.x * 100}%`,
         top: `${pointer.y * 100}%`,
         opacity: pointer.visible ? 1 : 0,
-        boxShadow: "0 0 32px 12px rgba(255, 183, 131, 0.55)",
+        // Brand orange: the accent that reads best over every slide colour.
+        boxShadow: "0 0 32px 12px rgba(236, 95, 45, 0.55)",
         // ~60 ms interpolation between network updates.
         transition: "left 60ms linear, top 60ms linear, opacity 200ms ease-out",
       }}

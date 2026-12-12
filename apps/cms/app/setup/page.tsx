@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
+import { Logo } from "@repo/ui/brand";
 import { useMutation } from "@repo/graphql/react";
 import { SETUP_ADMIN, setAuthToken } from "@repo/graphql";
 import type { AuthPayload } from "@repo/types";
@@ -94,9 +94,7 @@ export default function SetupPage() {
         {/* Step 0: Welcome */}
         {step === 0 && (
           <div className="text-center space-y-8">
-            <div className="w-24 h-24 mx-auto bg-surface-container-high rounded-2xl flex items-center justify-center">
-              <span className="text-5xl">🤖</span>
-            </div>
+            <Logo variant="imagotipo-empilhado" className="h-28 w-auto mx-auto text-on-surface" />
             <div className="space-y-3">
               <h1 className="font-headline text-3xl font-bold text-on-surface">
                 Bem-vindo ao CMS

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { SlideRenderer, type SlideContext } from "./slide-renderer";
-import { PIPELINE_GRADIENT } from "./canvas";
+import { BRAND_STRIPE } from "./canvas";
 import { visibleSlides, type PlayerSlide } from "./navigation";
 import { followTargetIndex } from "./live/follow";
 import { isIgnoredKeyEvent, navActionForKey, useDeckNavigation } from "./use-deck-navigation";
@@ -160,7 +160,7 @@ export function PresentationPlayer({
       {chrome}
 
       {/* Progress */}
-      <div className="absolute bottom-0 left-0 h-[3px] transition-[width] duration-300" style={{ width: `${((index + 1) / count) * 100}%`, background: PIPELINE_GRADIENT }} />
+      <div className="absolute bottom-0 left-0 h-[3px] transition-[width] duration-300" style={{ width: `${((index + 1) / count) * 100}%`, background: BRAND_STRIPE }} />
     </div>
   );
 }

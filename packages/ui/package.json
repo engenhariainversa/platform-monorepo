@@ -4,11 +4,13 @@
   "private": true,
   "exports": {
     "./tailwind.config": "./tailwind.config.ts",
+    "./brand": "./src/brand/index.ts",
     ".": "./src/index.ts"
   },
   "scripts": {
     "build": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "brand:generate": "node scripts/generate-brand.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

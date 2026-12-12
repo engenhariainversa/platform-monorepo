@@ -16,7 +16,7 @@ export function SplitSlide({ content, context }: { content: SplitContent; contex
     <div className={`absolute inset-0 grid grid-cols-2 gap-[80px] ${SLIDE_PADDING}`}>
       {content.imageSide === "left" && <div className="min-h-0">{image}</div>}
       <div className="flex min-h-0 flex-col justify-center">
-        <h2 className="font-headline font-bold text-[64px] leading-[1.1] text-on-surface">
+        <h2 className="font-headline text-[76px] leading-[1] text-on-surface">
           {content.title}
         </h2>
         <div className="mt-[40px] space-y-[24px]">

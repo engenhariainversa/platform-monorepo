@@ -13,7 +13,8 @@ vi.mock("../../../../lib/og-image", async (importOriginal) => ({
 const { GET } = await import("./route");
 
 const UPDATED_AT = "2026-10-02T12:00:00.000Z";
-const VERSION = Date.parse(UPDATED_AT);
+const VERSION = `${Date.parse(UPDATED_AT)}-d2`;
+const MS = Date.parse(UPDATED_AT);
 
 const deck = {
   id: "p1",
@@ -46,7 +47,7 @@ describe("GET /apresentacoes/<slug>/og.png", () => {
     expect(renderOgPng).toHaveBeenCalledOnce();
   });
 
-  it.each([["an old version", `?v=${VERSION - 1}`], ["no version", ""], ["garbage", "?v=abc"]])(
+  it.each([["an old version", `?v=${MS - 1}-d2`], ["the pre-rebrand card", `?v=${MS}`], ["no version", ""], ["garbage", "?v=abc"]])(
     "is an uncached 404 for %s",
     async (_label, query) => {
       fetchPresentationBySlug.mockResolvedValue(deck);

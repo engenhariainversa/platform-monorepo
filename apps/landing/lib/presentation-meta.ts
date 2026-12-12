@@ -5,6 +5,14 @@ export const SITE_NAME = "Engenharia Inversa";
 export const AUTHOR_NAME = "Pedro Goiano";
 export const OG_IMAGE_SIZE = { width: 1200, height: 630 } as const;
 
+/**
+ * Revision of the share card's design, part of every card URL. Scrapers
+ * (WhatsApp, X, LinkedIn) cache a card by URL with no expiry, so a redesign
+ * that keeps the URLs would leave the old card in every chat. Bump it when the
+ * card's look changes. "2" is the EI-58 rebrand.
+ */
+export const OG_CARD_DESIGN = "2";
+
 const DESCRIPTION_MAX = 200;
 
 /** Public origin of the landing, without a trailing slash. */
@@ -64,12 +72,13 @@ export function presentationUrl(slug: string, base: string = siteUrl()): string 
 
 /**
  * The version in a deck's image URL: its last update, which moves on every
- * edit, slide change, visibility change and trip to the trash. `null` when the
- * date does not parse (the URL then goes without one).
+ * edit, slide change, visibility change and trip to the trash, plus the card
+ * design revision (OG_CARD_DESIGN). `null` when the date does not parse (the
+ * URL then goes without one).
  */
 export function presentationImageVersion(presentation: Presentation): string | null {
   const version = Date.parse(presentation.updatedAt);
-  return Number.isNaN(version) ? null : String(version);
+  return Number.isNaN(version) ? null : `${version}-d${OG_CARD_DESIGN}`;
 }
 
 /**
@@ -104,11 +113,53 @@ export const DECK_CARD_CACHE = "public, max-age=0, s-maxage=300";
 export const PRIVATE_CARD_PATH = "/og/apresentacao-privada.png";
 export const PRESENTER_CARD_PATH = "/og/link-de-apresentador.png";
 
+export const SITE_CARD_PATH = "/og/site.png";
+
+export const SITE_TAGLINE = "Desmontar para construir melhor.";
+export const SITE_DESCRIPTION =
+  "Desenvolvimento mobile do jeito que nunca te ensinaram: direto, acessível e sem enrolação. Conteúdo honesto, do básico ao avançado.";
+export const SITE_COVER: CoverInfo = { label: null, title: SITE_TAGLINE, subtitle: null, date: null };
+
+/**
+ * Site-wide metadata (root layout): title template, description and the
+ * default share card, which any page with its own card overrides.
+ */
+export function siteMetadata(base: string = siteUrl()): Metadata {
+  const image = {
+    url: `${base}${SITE_CARD_PATH}?v=${OG_CARD_DESIGN}`,
+    ...OG_IMAGE_SIZE,
+    type: "image/png",
+    alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  };
+  return {
+    metadataBase: new URL(base),
+    title: { default: `${SITE_NAME} | ${SITE_TAGLINE}`, template: `%s | ${SITE_NAME}` },
+    description: SITE_DESCRIPTION,
+    applicationName: SITE_NAME,
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "pt_BR",
+      url: base,
+      title: `${SITE_NAME} | ${SITE_TAGLINE}`,
+      description: SITE_DESCRIPTION,
+      images: [image],
+    },
+    twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION, images: [image] },
+  };
+}
+
 export const PRIVATE_COVER: CoverInfo = { label: null, title: "Apresentação privada", subtitle: null, date: null };
 export const PRESENTER_COVER: CoverInfo = { label: null, title: "Link de apresentador", subtitle: null, date: null };
 
 function fixedCard(title: string, description: string, imagePath: string, base: string): Metadata {
-  const image = { url: `${base}${imagePath}`, ...OG_IMAGE_SIZE, type: "image/png", alt: `${title} — ${SITE_NAME}` };
+  // The route ignores the query; it only gives scrapers and the edge a new URL per card design.
+  const image = {
+    url: `${base}${imagePath}?v=${OG_CARD_DESIGN}`,
+    ...OG_IMAGE_SIZE,
+    type: "image/png",
+    alt: `${title} — ${SITE_NAME}`,
+  };
   return {
     title: `${title} | ${SITE_NAME}`,
     description,
