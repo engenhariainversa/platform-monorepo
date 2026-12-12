@@ -424,7 +424,7 @@ export default function LiveContentPage() {
                   type="file"
                   ref={fileRef}
                   onChange={handleUpload}
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
                 />
                 <button

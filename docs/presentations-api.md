@@ -86,7 +86,8 @@ curl -s -X POST https://<api-host>/uploads \
 ```
 
 Use the returned `url` (or any absolute `https://` URL) in `image.url`. JPG, PNG,
-WebP, GIF or SVG, up to 5 MB.
+WebP or GIF, up to 5 MB. The type is read from the file's bytes, not its name; SVG
+is not accepted (export the diagram as PNG).
 
 ## 6. Errors
 
