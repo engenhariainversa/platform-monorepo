@@ -377,7 +377,7 @@ export default function EpisodesContentPage() {
                           fileRefs.current[ep.id] = el;
                         }}
                         onChange={(e) => handleUpload(ep.id, e)}
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
                         className="hidden"
                       />
                       <button

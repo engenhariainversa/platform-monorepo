@@ -69,3 +69,76 @@ describe("deleteUser", () => {
     expect(await prisma.presentation.count()).toBe(1);
   });
 });
+
+describe("user access", () => {
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  beforeEach(resetDatabase);
+
+  async function managerWith(...perms: [string, string][]) {
+    const user = await createUser({ roleName: "MANAGER" });
+    for (const [resource, action] of perms) {
+      await prisma.permission.create({ data: { resource, action, roleId: user.roleId } });
+    }
+    return { user, token: jwtFor(app, user) };
+  }
+
+  const USER = `query ($id: String!) { user(id: $id) { id email } }`;
+  const CREATE = `mutation ($role: String) {
+    createUser(input: { firstName: "A", lastName: "B", email: "new@test.dev", username: "new", password: "pw-123456", roleName: $role }) { id }
+  }`;
+  const UPDATE = `mutation ($id: String!, $role: String, $email: String) {
+    updateUser(id: $id, input: { roleName: $role, email: $email }) { id }
+  }`;
+  const UPDATE_ROLE = `mutation ($id: String!, $role: String!) { updateUserRole(id: $id, roleName: $role) { id } }`;
+
+  it("reads a user by id only with users:read", async () => {
+    const other = await createUser({ roleName: "AUTHENTICATED" });
+    const plain = jwtFor(app, await createUser({ roleName: "AUTHENTICATED" }));
+    const { token: reader } = await managerWith(["users", "read"]);
+
+    expect(errorCode(await gql(app, USER, { id: other.id }, plain))).toBe("FORBIDDEN");
+    expect((await gql(app, USER, { id: other.id }, reader)).data?.user.id).toBe(other.id);
+  });
+
+  it("does not let a non-admin give anyone an admin role", async () => {
+    const { user: self, token } = await managerWith(["users", "create"], ["users", "update"]);
+    await createUser({ admin: true }); // makes sure the ADMIN role exists
+
+    expect(errorCode(await gql(app, CREATE, { role: "ADMIN" }, token))).toBe("FORBIDDEN");
+    expect(errorCode(await gql(app, UPDATE, { id: self.id, role: "ADMIN" }, token))).toBe("FORBIDDEN");
+    expect(errorCode(await gql(app, UPDATE_ROLE, { id: self.id, role: "ADMIN" }, token))).toBe("FORBIDDEN");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: self.id }, include: { role: true } })).role.name).toBe("MANAGER");
+    expect(await prisma.user.count({ where: { email: "new@test.dev" } })).toBe(0);
+  });
+
+  it("does not let a non-admin change or delete an admin", async () => {
+    const { token } = await managerWith(["users", "update"], ["users", "delete"]);
+    const admin = await createUser({ admin: true });
+
+    expect(errorCode(await gql(app, UPDATE, { id: admin.id, email: "x@test.dev" }, token))).toBe("FORBIDDEN");
+    expect(errorCode(await gql(app, UPDATE_ROLE, { id: admin.id, role: "MANAGER" }, token))).toBe("FORBIDDEN");
+    expect(errorCode(await gql(app, DELETE, { id: admin.id }, token))).toBe("FORBIDDEN");
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: admin.id } })).toMatchObject({ email: admin.email });
+  });
+
+  it("still lets a manager with users permissions manage non-admin users", async () => {
+    const { token } = await managerWith(["users", "create"], ["users", "update"]);
+    await createUser({ roleName: "AUTHENTICATED" }); // makes sure the role exists
+    const res = await gql(app, CREATE, { role: "AUTHENTICATED" }, token);
+    expect(res.errors).toBeUndefined();
+    const id = res.data.createUser.id;
+    expect((await gql(app, UPDATE_ROLE, { id, role: "MANAGER" }, token)).errors).toBeUndefined();
+  });
+
+  it("lets an admin promote a user to admin", async () => {
+    const admin = jwtFor(app, await createUser({ admin: true }));
+    const user = await createUser({ roleName: "AUTHENTICATED" });
+    expect((await gql(app, UPDATE_ROLE, { id: user.id, role: "ADMIN" }, admin)).errors).toBeUndefined();
+  });
+});

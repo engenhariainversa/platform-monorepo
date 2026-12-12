@@ -10,9 +10,23 @@ import {
 import { SocketRegistry } from "./socket-registry";
 
 describe("clientIp", () => {
-  it("prefers CF-Connecting-IP, then the first X-Forwarded-For hop, then the socket address", () => {
-    expect(clientIp({ "cf-connecting-ip": "9.9.9.9", "x-forwarded-for": "8.8.8.8" }, "10.0.0.1")).toBe("9.9.9.9");
-    expect(clientIp({ "x-forwarded-for": "8.8.8.8, 10.0.0.2" }, "10.0.0.1")).toBe("8.8.8.8");
+  it("trusts CF-Connecting-IP only from a local proxy (loopback or private network)", () => {
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "172.18.0.1")).toBe("9.9.9.9");
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "::ffff:10.0.0.5")).toBe("9.9.9.9");
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "127.0.0.1")).toBe("9.9.9.9");
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "::1")).toBe("9.9.9.9");
+  });
+
+  it("ignores forwarding headers sent straight from the internet", () => {
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "203.0.113.7")).toBe("203.0.113.7");
+    expect(clientIp({ "cf-connecting-ip": "9.9.9.9" }, "::ffff:203.0.113.7")).toBe("203.0.113.7");
+  });
+
+  it("never uses X-Forwarded-For, whose first hop the client writes", () => {
+    expect(clientIp({ "x-forwarded-for": "8.8.8.8, 10.0.0.2" }, "10.0.0.1")).toBe("10.0.0.1");
+  });
+
+  it("falls back to the socket address", () => {
     expect(clientIp({}, "10.0.0.1")).toBe("10.0.0.1");
     expect(clientIp({}, undefined)).toBe("unknown");
   });
