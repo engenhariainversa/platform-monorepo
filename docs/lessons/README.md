@@ -1,13 +1,28 @@
 # Lições
 
-Erros não óbvios que já custaram investigação, para não pagar o custo de novo.
-Antes de depurar um erro estranho, procure aqui pela assinatura literal.
+Erros que não eram óbvios, já resolvidos, para o próximo agente (ou pessoa) achar antes de depurar.
 
-Um arquivo por lição: `docs/lessons/<yyyy-mm-dd>-<slug>.md`, com as seções:
+- **Antes de depurar um erro**, procure aqui: `grep -ril "<trecho da mensagem>" docs/lessons`.
+- **Ao resolver um erro que não era óbvio**, registre uma lição no mesmo PR da correção.
 
-- `## Sintoma` — a assinatura literal do erro (mensagem, comando que falhou).
-- `## Causa` — o porquê, não só o quê.
-- `## Correção` — o que foi alterado (arquivos, comandos).
-- `## Evidência` — comando e saída que provam que a correção funciona.
+Um arquivo por lição, `AAAA-MM-DD-<slug>.md` (slug curto, minúsculas e hífens). Arquivo próprio, nunca uma lista
+única: PRs em paralelo não disputam o mesmo arquivo.
 
-Nunca inclua segredos (senhas, tokens, `.env`).
+## Formato
+
+```markdown
+# <título curto: o que acontece>
+
+- **Sintoma:** a assinatura literal do erro (mensagem, código, comando, tela), para dar match na busca.
+- **Causa:** o que estava errado de fato, verificado.
+- **Correção:** o que resolveu, com arquivo ou comando.
+- **Como evitar:** a regra ou checagem que pega da próxima vez (teste, script de CI, linha no CLAUDE.md).
+- **Evidência:** observado | corrigido | confirmado · card · PR/run.
+```
+
+"Confirmado" só quando a correção foi verificada rodando (teste, build, CI verde). Lição que vira regra geral
+também ganha uma linha no `CLAUDE.md`.
+
+Nunca inclua segredos, tokens, dados de clientes nem caminhos e nomes de máquinas.
+
+Lições anteriores a 2026-12-14 usam o formato antigo (seções `##` sem "Como evitar"); não precisam ser reescritas.
