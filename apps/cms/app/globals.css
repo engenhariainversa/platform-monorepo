@@ -3,8 +3,8 @@
    (Plau, see fonts/realce-LEIA-ME.txt). Single Black weight: the 100–900 range
    keeps the browser from synthesising a faux bold over it.
    Overused Grotesk — text and interface. SIL OFL 1.1 (fonts/overused-grotesk-OFL.txt).
-   JetBrains Mono stays for code only. */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+   JetBrains Mono stays for code only, self-hosted from @fontsource (imported in
+   app/layout.tsx): no request to Google, so the visitor's IP stays here. */
 
 @font-face {
   font-family: "Realce";

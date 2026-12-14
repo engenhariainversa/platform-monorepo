@@ -1,3 +1,5 @@
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { ApolloWrapper } from "@repo/graphql/react";

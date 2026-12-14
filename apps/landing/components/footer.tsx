@@ -1,9 +1,5 @@
-"use client";
-
 import { BRAND_TAGLINE, Logo } from "@repo/ui/brand";
-import { LANDING_PAGE_CONTENT } from "@repo/graphql";
 import type { LandingPageContent } from "@repo/types";
-import { useQuery } from "@repo/graphql/react";
 
 // Absolute paths, so the links also work from pages other than the home.
 const navLinks = [
@@ -16,17 +12,16 @@ const navLinks = [
   { label: "Termos", href: "#" },
 ];
 
-export function Footer() {
-  const { data } = useQuery<LandingPageContent>(LANDING_PAGE_CONTENT);
+export function Footer({ content }: { content: LandingPageContent | null }) {
+  const data = content;
 
-  // The newsletter widget stays hidden until an admin turns it on, and while
-  // the query is still in flight: the switch defaults to off, so rendering it
-  // optimistically would flash a block that is about to disappear.
+  // The newsletter widget stays hidden until an admin turns it on (the switch
+  // defaults to off), and when the content is unavailable.
   const showNewsletter = data?.footerSection?.newsletterEnabled ?? false;
 
   // The social block needs both the switch on and at least one link: an empty
   // "Social" heading is worse than no block at all. The switch defaults to on,
-  // so the list alone decides while the query is in flight.
+  // so the list alone decides when the content is unavailable.
   // A link with no URL yet is still being filled in on the CMS side; rendering
   // it would put a dead entry in the footer.
   const socialLinks = (data?.socialLinks ?? []).filter(

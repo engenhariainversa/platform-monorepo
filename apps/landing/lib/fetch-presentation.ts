@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { GET_PRESENTATION_BY_SLUG, documentText } from "@repo/graphql";
 import type { Presentation } from "@repo/types";
+import { graphqlEndpoint } from "./graphql-request";
 
 type GraphQLErrorLike = {
   message: string;
@@ -14,11 +15,6 @@ function isUnauthorized(error: GraphQLErrorLike): boolean {
   );
 }
 
-function graphqlEndpoint(): string {
-  const base = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "";
-  const path = process.env.NEXT_PUBLIC_GRAPHQL_PATH ?? "/graphql";
-  return `${base}${path}`;
-}
 
 /**
  * The public deck, or null when it does not exist or is not public (the API

@@ -3,9 +3,6 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Logo, Menu, X } from "@repo/ui";
-import { LANDING_PAGE_CONTENT } from "@repo/graphql";
-import type { LandingPageContent } from "@repo/types";
-import { useQuery } from "@repo/graphql/react";
 
 // In page order, so the highlight travels left to right as the reader scrolls.
 const navLinks = [
@@ -29,14 +26,8 @@ export function Navbar() {
   // then, so the bar renders complete on first paint instead of popping in.
   const [presentIds, setPresentIds] = useState<string[] | null>(null);
 
-  // Sections come and go while the landing content loads: EpisodesSection
-  // renders a skeleton carrying the same id before swapping in the real one,
-  // and omits the section entirely when there is nothing to show. Re-running
-  // on the query result re-attaches the observer to whatever is on the page
-  // now — the query itself is free here, served from the same cache entries
-  // the sections already read.
-  const { data } = useQuery<LandingPageContent>(LANDING_PAGE_CONTENT);
-
+  // The sections are in the server HTML (the home reads its content on the
+  // server), so one look at the page on mount finds every one that exists.
   useEffect(() => {
     if (!onHome) return;
     const sections = navLinks
@@ -79,7 +70,7 @@ export function Navbar() {
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [data, onHome]);
+  }, [onHome]);
 
   const isActive = (href: string) => onHome && href.slice(1) === activeId;
 

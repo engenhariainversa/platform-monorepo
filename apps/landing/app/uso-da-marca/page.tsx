@@ -16,6 +16,10 @@ import { CopyValue } from "../../components/brand/copy-value";
 import { SectionIndex } from "../../components/brand/section-index";
 import { APPROVED_PAIRS, BRAND_ZIP, CONSTRUCTIONS, hex, logoFile } from "../../lib/brand-guide";
 import { siteMetadata, siteUrl } from "../../lib/presentation-meta";
+import { landingContent } from "../../lib/landing-content";
+
+// The footer's social links come from the CMS, read per request like the home.
+export const dynamic = "force-dynamic";
 
 const DESCRIPTION =
   "Logo e variações, área de proteção, tamanho mínimo, cores, tipografia, usos corretos e incorretos e arquivos para baixar da marca Engenharia Inversa.";
@@ -43,7 +47,8 @@ const SECTIONS = [
   { id: "downloads", label: "Downloads" },
 ] as const;
 
-export default function UsoDaMarcaPage() {
+export default async function UsoDaMarcaPage() {
+  const content = await landingContent();
   return (
     <>
       <Navbar />
@@ -63,7 +68,7 @@ export default function UsoDaMarcaPage() {
           </div>
         </div>
       </main>
-      <Footer />
+      <Footer content={content} />
     </>
   );
 }

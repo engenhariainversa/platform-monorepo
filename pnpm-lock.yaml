@@ -144,6 +144,9 @@ importers:
 
   apps/cms:
     dependencies:
+      '@fontsource/jetbrains-mono':
+        specifier: ^5
+        version: 5.3.1
       '@repo/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -196,6 +199,9 @@ importers:
 
   apps/landing:
     dependencies:
+      '@fontsource/jetbrains-mono':
+        specifier: ^5
+        version: 5.3.1
       '@repo/graphql':
         specifier: workspace:*
         version: link:../../packages/graphql
@@ -746,6 +752,9 @@ packages:
   '@eslint/js@8.57.1':
     resolution: {integrity: sha512-d9zaMRSTIKDLhctzH12MtXvJKSSUhaHcjV+2Z+GK+EEY7XKpP5yR4x+N3TAcHTcu963nIr+TMcCb4DBCYX1z6Q==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
+
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
 
   '@graphql-tools/merge@9.1.9':
     resolution: {integrity: sha512-iHUWNjRHeQRYdgIMIuChThOwoKzA9vrzYeslgfBo5eUYEyHGZCoDPjAavssoYXLwstYt1dZj2J22jSzc2DrN0Q==}
@@ -4785,6 +4794,8 @@ snapshots:
       - supports-color
 
   '@eslint/js@8.57.1': {}
+
+  '@fontsource/jetbrains-mono@5.3.1': {}
 
   '@graphql-tools/merge@9.1.9(graphql@16.14.2)':
     dependencies:
