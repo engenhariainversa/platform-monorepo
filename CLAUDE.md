@@ -79,8 +79,8 @@ pnpm workspaces + Turborepo. Apps live in `apps/`, shared code in `packages/`.
   order and edits against `origin/main` before you push.
 - Migrations are additive (expand/contract): a new column is optional or has a default; removing or
   renaming is a second PR once no code uses the old one.
-- Production runs `db:migrate:deploy` and `db:seed` when the backend container starts.
-  The deploy workflow then runs `db:migrate:check` and fails on schema drift.
+- Production does **not** migrate on boot: the deploy runs `db:migrate:deploy` and `db:seed` in a
+  one-off backend container before recreating the services, then `db:migrate:check` after.
 - Prisma commands run from `packages/database`, which does not read the root `.env`.
   Run them inside the dev container (above) or export `DATABASE_URL` first.
 - Postgres runs in UTC. The dev port comes from `POSTGRES_DEV_PORT` (default 5433): each worktree
@@ -152,6 +152,10 @@ pnpm workspaces + Turborepo. Apps live in `apps/`, shared code in `packages/`.
   `ARG`s in the build stages and as `build.args` in `docker-compose.yml`. Changing them
   in production requires a rebuild, not a restart.
 - `openssl` is installed in the alpine base because the Prisma engine needs it.
+- Runtime images run as `node` (no root). The Next apps run their `output: "standalone"`
+  server (`node apps/<app>/server.js`); `public/` and `.next/static` are copied by hand.
+  Anything the backend writes at runtime must go to a volume (only uploads today).
+- `NEXT_PUBLIC_*` build args have no default: an empty one fails the build.
 - Dev images (`Dockerfile.dev`) mount **only source folders** (`apps/<app>/app`,
   `components`, `packages/*/src`) as volumes. Never mount the repo root over `/app`: it
   would hide the `node_modules` and `dist` built into the image.
@@ -174,9 +178,10 @@ proxy network and an nginx conf.
 ## Deploy
 
 Push to `main` triggers `.github/workflows/deploy.yml` on the self-hosted runner. It
-writes `/opt/engenhariainversa/.env` from repository secrets (`chmod 600`), runs
-`docker compose --env-file ... up --build -d --remove-orphans`, waits for the backend
-health check, runs the migration drift check and prunes images.
+writes `/opt/engenhariainversa/.env` from repository secrets (`chmod 600`), builds the
+images, hands the uploads volume to the `node` user, migrates and seeds in a one-off
+container, runs `up -d --remove-orphans`, waits for the backend health check
+(`GET /health`), runs the migration drift check and prunes images.
 
 Required secrets: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`
 (host `db`), `JWT_SECRET`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GRAPHQL_PATH`. Keep the

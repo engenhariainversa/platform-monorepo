@@ -4,6 +4,7 @@ import { ApolloDriver, ApolloDriverConfig } from "@nestjs/apollo";
 import { ConfigModule } from "@nestjs/config";
 import { join } from "path";
 import { AppResolver } from "./app.resolver";
+import { HealthController } from "./health/health.controller";
 import { UsersModule } from "./users/users.module";
 import { AuthModule } from "./auth/auth.module";
 import { ApiKeysModule } from "./api-keys/api-keys.module";
@@ -30,7 +31,9 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
       imports: [LiveModule],
       inject: [SocketAuthService],
       useFactory: (socketAuth: SocketAuthService) => ({
-        autoSchemaFile: join(process.cwd(), "src/schema.gql"),
+        // Dev and tests write src/schema.gql (versioned, read by the clients). Production keeps the
+        // schema in memory: the image runs as `node` and /app is not writable.
+        autoSchemaFile: process.env.NODE_ENV === "production" ? true : join(process.cwd(), "src/schema.gql"),
         playground: false,
         plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })],
         subscriptions: {
@@ -61,6 +64,7 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
     UploadModule,
     StatsModule,
   ],
+  controllers: [HealthController],
   providers: [AppResolver],
 })
 export class AppModule {}

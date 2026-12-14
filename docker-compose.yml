@@ -2,6 +2,8 @@ services:
   # ── PostgreSQL Database ─────────────────────────────────
   db:
     image: postgres:16-alpine
+    # UTC, as in dev and CI.
+    command: ["postgres", "-c", "timezone=UTC"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -40,7 +42,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"const s = require('net').createConnection(4050, 'localhost'); s.on('connect', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));\""]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4050/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 15
@@ -56,6 +58,8 @@ services:
       args:
         - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
         - NEXT_PUBLIC_GRAPHQL_PATH=${NEXT_PUBLIC_GRAPHQL_PATH:?NEXT_PUBLIC_GRAPHQL_PATH is required}
+        - GIT_SHA=${GIT_SHA:-dev}
+        - BUILD_TIME=${BUILD_TIME:-}
     ports:
       - "4051:4051"
     environment:
@@ -63,6 +67,12 @@ services:
       - PORT=4051
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
       - NEXT_PUBLIC_GRAPHQL_PATH=${NEXT_PUBLIC_GRAPHQL_PATH:?NEXT_PUBLIC_GRAPHQL_PATH is required}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4051/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     depends_on:
       backend:
         condition: service_healthy
@@ -77,6 +87,8 @@ services:
       args:
         - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:?NEXT_PUBLIC_API_URL is required}
         - NEXT_PUBLIC_GRAPHQL_PATH=${NEXT_PUBLIC_GRAPHQL_PATH:?NEXT_PUBLIC_GRAPHQL_PATH is required}
+        - GIT_SHA=${GIT_SHA:-dev}
+        - BUILD_TIME=${BUILD_TIME:-}
     ports:
       - "4052:4052"
     environment:
@@ -90,6 +102,13 @@ services:
       # Public origin, for canonical and og:image URLs of shared decks. Read at
       # request time (not NEXT_PUBLIC_*), so changing it needs no rebuild.
       - LANDING_URL=https://engenhariainversa.com.br
+    healthcheck:
+      # /uso-da-marca is static: the check does not depend on the API being up.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4052/uso-da-marca').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     restart: unless-stopped
 
 volumes:
