@@ -4,7 +4,7 @@ import { PassportModule } from "@nestjs/passport";
 import { AuthService } from "./auth.service";
 import { AuthResolver } from "./auth.resolver";
 import { JwtStrategy } from "./jwt.strategy";
-import { jwtSecret } from "./jwt-secret";
+import { env } from "../config/env";
 import { UsersModule } from "../users/users.module";
 
 @Module({
@@ -12,7 +12,7 @@ import { UsersModule } from "../users/users.module";
     UsersModule,
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.register({
-      secret: jwtSecret(),
+      secret: env.JWT_SECRET,
       signOptions: { expiresIn: "7d" },
     }),
   ],

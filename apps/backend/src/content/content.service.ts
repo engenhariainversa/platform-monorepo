@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { prisma } from "@repo/database";
 import {
   UpsertLiveInput,
@@ -49,7 +49,7 @@ export class ContentService {
   async createEpisode(input: CreateEpisodeInput) {
     const count = await prisma.episode.count();
     if (count >= 4) {
-      throw new Error("Máximo de 4 episódios permitidos");
+      throw new BadRequestException("Máximo de 4 episódios permitidos");
     }
 
     return prisma.episode.create({

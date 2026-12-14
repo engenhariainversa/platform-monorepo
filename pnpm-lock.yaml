@@ -92,6 +92,9 @@ importers:
       ws:
         specifier: ^8.20.1
         version: 8.20.1
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.5
     devDependencies:
       '@nestjs/cli':
         specifier: ^11

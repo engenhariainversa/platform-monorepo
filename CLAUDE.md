@@ -199,3 +199,13 @@ instance.
   becomes a 500 or an empty first HTML. Do not move home content back to client-side `useQuery`.
 - No external font or script hosts: fonts are self-hosted (`public/fonts`, `@fontsource`).
 - Pages that must stay out of the index use `robots: { index: false }` metadata, not a robots.txt `disallow`.
+
+## Backend conventions
+
+- Environment variables are read only through `apps/backend/src/config/env.ts` (zod, validated at
+  boot; the error names the variable, never its value). A new variable goes into the schema,
+  `.env.example` and, if production needs it, `docker-compose.yml`.
+- Errors: every `extensions.code` the API sends is in `src/common/error-codes.ts` (a test scans the
+  source). `formatGraphQLError` masks anything else as `UNKNOWN` with the request id
+  (`X-Request-Id`) and logs the real error. An expected error is an `HttpException` or a
+  `GraphQLError` with a catalog code, never a bare `throw new Error`.

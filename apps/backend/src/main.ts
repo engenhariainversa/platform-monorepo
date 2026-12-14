@@ -1,23 +1,19 @@
+import { env } from "./config/env";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
+import { REQUEST_ID_HEADER } from "./common/request-context";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  const corsOrigins = process.env.CORS_ORIGINS
-    ?.split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
-
   app.enableCors({
-    origin: corsOrigins && corsOrigins.length > 0 ? corsOrigins : true,
+    origin: env.CORS_ORIGINS.length > 0 ? env.CORS_ORIGINS : true,
     credentials: true,
+    // The CMS shows the request id next to an unexpected error, for support.
+    exposedHeaders: [REQUEST_ID_HEADER],
   });
 
-  const port = process.env.PORT || 4050;
-  await app.listen(port);
-  console.log(
-    `🚀 NestJS Backend GraphQL API running at http://localhost:${port}/graphql`,
-  );
+  await app.listen(env.PORT);
+  console.log(`🚀 NestJS Backend GraphQL API running at http://localhost:${env.PORT}/graphql`);
 }
 bootstrap();

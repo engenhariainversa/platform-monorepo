@@ -3,6 +3,7 @@ import { prisma, type PresenterLink } from "@repo/database";
 import { generateToken, hashToken } from "../api-keys/api-key-token";
 import type { AuthenticatedUser } from "../auth/auth-kind";
 import { assertWritable } from "../presentations/presentations.service";
+import { env } from "../config/env";
 
 const HOUR = 3600_000;
 
@@ -21,7 +22,7 @@ const LAST_USED_RESOLUTION_MS = 60_000;
 
 /** Where the landing is served; the presenter link page lives there (spec L4). */
 export function landingUrl(): string {
-  return (process.env.LANDING_URL ?? "https://engenhariainversa.com.br").replace(/\/+$/, "");
+  return env.LANDING_URL;
 }
 
 @Injectable()

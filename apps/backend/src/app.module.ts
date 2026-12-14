@@ -1,10 +1,14 @@
-import { Module } from "@nestjs/common";
+import { type MiddlewareConsumer, Module, type NestModule } from "@nestjs/common";
 import { GraphQLModule } from "@nestjs/graphql";
 import { ApolloDriver, ApolloDriverConfig } from "@nestjs/apollo";
 import { ConfigModule } from "@nestjs/config";
 import { join } from "path";
 import { AppResolver } from "./app.resolver";
+import { env } from "./config/env";
 import { HealthController } from "./health/health.controller";
+import { formatGraphQLError } from "./common/errors";
+import { RequestIdMiddleware } from "./common/request-context";
+import { SocketLimits } from "./live/socket-limits";
 import { UsersModule } from "./users/users.module";
 import { AuthModule } from "./auth/auth.module";
 import { ApiKeysModule } from "./api-keys/api-keys.module";
@@ -33,8 +37,9 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
       useFactory: (socketAuth: SocketAuthService) => ({
         // Dev and tests write src/schema.gql (versioned, read by the clients). Production keeps the
         // schema in memory: the image runs as `node` and /app is not writable.
-        autoSchemaFile: process.env.NODE_ENV === "production" ? true : join(process.cwd(), "src/schema.gql"),
+        autoSchemaFile: env.NODE_ENV === "production" ? true : join(process.cwd(), "src/schema.gql"),
         playground: false,
+        formatError: formatGraphQLError,
         plugins: [ApolloServerPluginLandingPageLocalDefault({ embed: true })],
         subscriptions: {
           "graphql-ws": {
@@ -65,6 +70,10 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
     StatsModule,
   ],
   controllers: [HealthController],
-  providers: [AppResolver],
+  providers: [AppResolver, SocketLimits],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestIdMiddleware).forRoutes("*");
+  }
+}

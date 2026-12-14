@@ -17,12 +17,13 @@ import type { Response } from "express";
 import { v4 as uuid } from "uuid";
 import { HttpJwtOrApiKeyGuard } from "../auth/jwt-or-api-key.guard";
 import { IMAGE_TYPES, sniffImageType } from "./sniff";
+import { env } from "../config/env";
 
 // Absolute path, not one derived from cwd: dev runs the server from the package
 // directory while the production image runs it from the repo root, so a relative
 // path resolves to two different places — and only one of them is the mounted
 // volume. UPLOADS_DIR is set explicitly in both compose files.
-const UPLOADS_DIR = process.env.UPLOADS_DIR ?? join(process.cwd(), "uploads");
+const UPLOADS_DIR = env.UPLOADS_DIR;
 
 // A fresh volume mounts empty.
 mkdirSync(UPLOADS_DIR, { recursive: true });

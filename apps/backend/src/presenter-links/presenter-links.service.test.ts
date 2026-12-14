@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@repo/database";
+import { env } from "../config/env";
 import { createUser, resetDatabase } from "../../test/helpers";
 import { hashToken } from "../api-keys/api-key-token";
 import { PresentationsService } from "../presentations/presentations.service";
@@ -17,11 +18,11 @@ describe("PresenterLinksService", () => {
     deckId = (await presentations.create({ title: "Deck" }, userId)).id;
   });
   afterEach(() => {
-    delete process.env.LANDING_URL;
+    env.LANDING_URL = "http://localhost:4052";
   });
 
   it("creates an eip_ token, stores only its hash and returns the landing URL once", async () => {
-    process.env.LANDING_URL = "http://localhost:4052/";
+    env.LANDING_URL = "http://localhost:4052";
     const { presenterLink, token, url } = await service.create(deckId, userId, "  Notebook do evento ", "TWO_HOURS");
     expect(token).toMatch(/^eip_[A-Za-z0-9_-]{43}$/);
     expect(url).toBe(`http://localhost:4052/apresentacoes/controle#t=${token}`);
@@ -33,8 +34,8 @@ describe("PresenterLinksService", () => {
     expect(Math.abs(ttl - 2 * 3600_000)).toBeLessThan(5_000);
   });
 
-  it("falls back to the production landing URL", () => {
-    delete process.env.LANDING_URL;
+  it("uses LANDING_URL from the validated environment (required in production)", () => {
+    env.LANDING_URL = "https://engenhariainversa.com.br";
     expect(landingUrl()).toBe("https://engenhariainversa.com.br");
   });
 

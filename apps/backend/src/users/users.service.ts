@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma, prisma } from "@repo/database";
 import { GraphQLError } from "graphql";
 import * as bcrypt from "bcryptjs";
@@ -40,7 +40,7 @@ export class UsersService {
     });
 
     if (!role) {
-      throw new Error(`Role "${roleName}" não encontrada`);
+      throw new NotFoundException(`Role "${roleName}" não encontrada`);
     }
 
     const hashedPassword = await bcrypt.hash(input.password, 12);
@@ -105,7 +105,7 @@ export class UsersService {
       const role = await prisma.role.findUnique({
         where: { name: input.roleName },
       });
-      if (!role) throw new Error(`Role "${input.roleName}" não encontrada`);
+      if (!role) throw new NotFoundException(`Role "${input.roleName}" não encontrada`);
       data.roleId = role.id;
     }
 
@@ -120,7 +120,7 @@ export class UsersService {
     const role = await prisma.role.findUnique({
       where: { name: roleName },
     });
-    if (!role) throw new Error(`Role "${roleName}" não encontrada`);
+    if (!role) throw new NotFoundException(`Role "${roleName}" não encontrada`);
 
     return prisma.user.update({
       where: { id },

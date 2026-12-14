@@ -64,6 +64,8 @@ describe("ApiKeysService", () => {
   it("lists newest first and revokes idempotently", async () => {
     const user = await createUser();
     const a = await service.create(user.id, "a", "ONE_HOUR");
+    // Two keys in the same millisecond share createdAt and their order is undefined.
+    await new Promise((resolve) => setTimeout(resolve, 2));
     const b = await service.create(user.id, "b", "ONE_HOUR");
     expect((await service.list()).map((k) => k.id)).toEqual([b.apiKey.id, a.apiKey.id]);
     const once = await service.revoke(a.apiKey.id);
