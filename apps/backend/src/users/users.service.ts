@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { ForbiddenException, Injectable } from "@nestjs/common";
 import { Prisma, prisma } from "@repo/database";
 import { GraphQLError } from "graphql";
 import * as bcrypt from "bcryptjs";
@@ -6,8 +6,33 @@ import { CreateUserInput, UpdateUserInput } from "./users.types";
 
 const USER_INCLUDE = { role: true };
 
+/** The logged-in user calling a users mutation (req.user). */
+export interface Actor {
+  role?: { isAdmin: boolean } | null;
+}
+
 @Injectable()
 export class UsersService {
+  /**
+   * users:* permissions let a manager run the team, not become (or overrule)
+   * an admin: only an admin may hand out an admin role or touch an admin.
+   */
+  async assertMayManage(actor: Actor, opts: { targetId?: string; roleName?: string }): Promise<void> {
+    if (actor?.role?.isAdmin) return;
+    if (opts.roleName) {
+      const role = await prisma.role.findUnique({ where: { name: opts.roleName } });
+      if (role?.isAdmin) {
+        throw new ForbiddenException("Só um administrador pode atribuir um papel de administrador");
+      }
+    }
+    if (opts.targetId) {
+      const target = await prisma.user.findUnique({ where: { id: opts.targetId }, include: USER_INCLUDE });
+      if (target?.role.isAdmin) {
+        throw new ForbiddenException("Só um administrador pode alterar outro administrador");
+      }
+    }
+  }
+
   async create(input: CreateUserInput) {
     const roleName = input.roleName || "AUTHENTICATED";
     const role = await prisma.role.findUnique({

@@ -327,7 +327,6 @@ type Query {
 }
 
 type Mutation {
-  createPage(slug: String!, title: String!, content: String!): CmsPageType!
   startLive(presentationId: ID!, slideId: ID!): LiveState!
   stopLive(presentationId: ID!): Boolean!
   setLiveSlide(presentationId: ID!, slideId: ID!): Boolean!
