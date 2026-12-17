@@ -191,3 +191,11 @@ Live presentations use GraphQL subscriptions over a websocket on the backend's
 `/graphql`. The nginx and Cloudflare requirements of the production server are in
 `docs/infra/websockets.md`; live state is in memory, so the backend runs as a single
 instance.
+
+## Landing SEO
+
+- A new public page goes into `PAGES` (`apps/landing/lib/seo.ts`): sitemap and `llms.txt` come from it.
+- The home reads the CMS content on the server through `withLastGood` (`lib/last-good.ts`): an API outage never
+  becomes a 500 or an empty first HTML. Do not move home content back to client-side `useQuery`.
+- No external font or script hosts: fonts are self-hosted (`public/fonts`, `@fontsource`).
+- Pages that must stay out of the index use `robots: { index: false }` metadata, not a robots.txt `disallow`.

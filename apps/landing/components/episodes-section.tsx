@@ -1,9 +1,6 @@
-"use client";
-
 import { ArrowRight } from "@repo/ui";
-import { getUploadUrl, LANDING_PAGE_CONTENT } from "@repo/graphql";
+import { getUploadUrl } from "@repo/graphql";
 import type { Episode, LandingPageContent } from "@repo/types";
-import { useQuery } from "@repo/graphql/react";
 
 // Bundled artwork, used until an episode has an uploaded image of its own.
 const PLACEHOLDER_IMAGES = [
@@ -20,20 +17,13 @@ function episodeImageSrc(episode: Episode, index: number) {
   return PLACEHOLDER_IMAGES[index % PLACEHOLDER_IMAGES.length]!;
 }
 
-export function EpisodesSection() {
-  const { data, loading, error } =
-    useQuery<LandingPageContent>(LANDING_PAGE_CONTENT);
-
-  if (loading) {
-    return <EpisodesSectionSkeleton />;
-  }
-
-  const episodes = data?.episodes ?? [];
-  const button = data?.episodesButton;
+export function EpisodesSection({ content }: { content: LandingPageContent | null }) {
+  const episodes = content?.episodes ?? [];
+  const button = content?.episodesButton;
 
   // No invented content: if the CMS is unreachable or has no episodes, the
   // section is omitted entirely rather than showing placeholder episodes.
-  if (error || episodes.length === 0) {
+  if (episodes.length === 0) {
     return null;
   }
 
@@ -125,45 +115,5 @@ function EpisodeCard({ episode, index }: { episode: Episode; index: number }) {
     >
       {content}
     </a>
-  );
-}
-
-// Placeholder shown while the episodes are being fetched. Mirrors the real
-// grid so the section doesn't shift once data arrives.
-function EpisodesSectionSkeleton() {
-  return (
-    <section
-      id="episodios"
-      aria-hidden="true"
-      className="px-margin-mobile md:px-margin-desktop py-xl bg-surface-container-lowest"
-    >
-      <div className="max-w-7xl mx-auto animate-pulse">
-        {/* Header placeholder */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-lg gap-md">
-          <div className="space-y-xs">
-            <div className="h-8 w-72 rounded bg-surface-container-highest" />
-            <div className="h-1 w-32 rounded-full bg-surface-container-highest" />
-          </div>
-          <div className="h-5 w-40 rounded bg-surface-container-highest" />
-        </div>
-
-        {/* Grid placeholder */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
-          {["a", "b", "c", "d"].map((key) => (
-            <div
-              key={key}
-              className="bg-surface-container rounded-lg overflow-hidden border border-outline-variant"
-            >
-              <div className="aspect-video bg-surface-container-highest" />
-              <div className="p-md space-y-sm">
-                <div className="h-5 w-28 rounded bg-surface-container-highest" />
-                <div className="h-4 w-full rounded bg-surface-container-highest" />
-                <div className="h-4 w-3/4 rounded bg-surface-container-highest" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
   );
 }
