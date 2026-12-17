@@ -2,8 +2,12 @@ services:
   # ── PostgreSQL Database ─────────────────────────────────
   db:
     image: postgres:16-alpine
+    # UTC, as in production and in CI (tests comparing timestamps without zone to now() rely on it).
+    command: ["postgres", "-c", "timezone=UTC"]
     ports:
-      - "5433:5432"
+      # One database per worktree: two copies of the repo on the same host must not share 5433
+      # (one's tests would land in the other's database). Change it in the local .env, not here.
+      - "${POSTGRES_DEV_PORT:-5433}:5432"
     environment:
       POSTGRES_USER: engenharia
       POSTGRES_PASSWORD: inversa_dev_2024
@@ -21,7 +25,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.dev
-    command: sh -c "pnpm --filter @repo/slides build && pnpm --filter @repo/database build && pnpm --filter @repo/database db:migrate:deploy && pnpm --filter @repo/database db:seed && pnpm --filter backend dev"
+    # In dev, migrations run on boot (convenience); in production they are a deploy step.
+    # install -> build packages -> migrate -> seed -> dev. A command after the service replaces
+    # only the last step: `... run --rm backend pnpm --filter backend test`.
+    entrypoint: ["sh", "/app/docker/dev-entrypoint.sh"]
     ports:
       - "4050:4050"
     environment:
@@ -39,6 +46,7 @@ services:
       - ./packages/database/src:/app/packages/database/src
       - ./packages/database/prisma:/app/packages/database/prisma
       - ./packages/slides/src:/app/packages/slides/src
+      - ./docker:/app/docker:ro
       - uploads:/app/apps/backend/uploads
     depends_on:
       db:

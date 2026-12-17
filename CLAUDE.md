@@ -1,6 +1,27 @@
 # CLAUDE.md
 
-Instructions for Claude Code when working in this repository.
+Instructions for Claude Code when working in this repository. Lessons live in `docs/lessons/`,
+decisions in `docs/decisions/`.
+
+## Before anything
+
+- Before debugging an error, search `docs/lessons/` (`grep -ril "<part of the error>" docs/lessons`).
+  After fixing an error that was not obvious, add a lesson, one file per lesson, format in
+  `docs/lessons/README.md` (Sintoma / Causa / Correção / Como evitar / Evidência).
+- A technical or product decision made along the way goes to `docs/decisions/<CARD>-<slug>.md`
+  (format in `docs/decisions/README.md`), one file per card, no global numbering.
+
+## Process
+
+- Go from spec → plan → stories → PR on your own. Stop only for a **new product decision** (something
+  the spec does not cover that changes what users see or pay) or a **real blocker** (a credential only
+  the owner has, an irreversible action outside what was agreed). Technical doubt: pick the simplest path
+  that fits the repo, record it in `docs/decisions/` and go on.
+- A broken deploy is your job: read the logs, find the cause, fix it, record the lesson and check that
+  production is back. Do not report "the deploy failed" and stop.
+- Use what the machine already has (`gh` authenticated, installed CLIs) before asking for something.
+- Merging: the owner confirms every merge to `main` (it deploys to production). Open the PR green, say
+  what it changes and what you will check after the deploy, and wait.
 
 ## Git and GitHub
 
@@ -50,10 +71,45 @@ pnpm workspaces + Turborepo. Apps live in `apps/`, shared code in `packages/`.
     pnpm --filter @repo/database db:migrate:dev --name <descriptive_name>
   ```
 
+  Without a database (no Docker in the session):
+  `pnpm --filter @repo/database db:migrate:new --name <descriptive_name>`.
+- **A migration only comes out of Prisma, never with a name or time typed by hand.** Never edit or
+  rename a migration that is already on `main`. If `main` gained a migration after yours, delete
+  **your** folder and generate it again. `pnpm --filter @repo/database db:migrate:lint` checks names,
+  order and edits against `origin/main` before you push.
+- Migrations are additive (expand/contract): a new column is optional or has a default; removing or
+  renaming is a second PR once no code uses the old one.
 - Production runs `db:migrate:deploy` and `db:seed` when the backend container starts.
   The deploy workflow then runs `db:migrate:check` and fails on schema drift.
 - Prisma commands run from `packages/database`, which does not read the root `.env`.
   Run them inside the dev container (above) or export `DATABASE_URL` first.
+- Postgres runs in UTC. The dev port comes from `POSTGRES_DEV_PORT` (default 5433): each worktree
+  uses its own port in its `.env`, so its tests never hit another copy's database.
+
+## Build and tests
+
+- Before opening a PR: `pnpm turbo run typecheck lint test build` green. Vitest (SWC) does not
+  check types, so tests passing says nothing about `tsc`.
+- `@repo/database` and `@repo/slides` are consumed through `dist/`: after changing them, or after a
+  merge that touches them, build them before testing or typechecking consumers. Changed a shared
+  package: typecheck **all** its consumers (`pnpm turbo run typecheck --filter=...<package>`).
+- Backend tests need Postgres: export `DATABASE_URL` pointing at this worktree's dev database
+  (`localhost:$POSTGRES_DEV_PORT`); `turbo run test` passes it through. The suite uses one database,
+  `ei_test`, on that server: never run two backend test runs against it at once (host and dev
+  container included). After a run was disturbed, `drop database ei_test` and run again.
+- A dependency imported at runtime goes in the `dependencies` of the package that imports it; only
+  `@types/x` passes the typecheck and breaks the image (strict pnpm).
+- Format with the repo config only (`.prettierrc.json`, `pnpm format` on the files you touched). If
+  formatting blows up the diff, restore the file and reapply only your edit.
+
+## Parallel work (several agents)
+
+- A story branches from the current `main` and comes back in a small PR. No epic branches: if you need
+  another story's code, wait until it is on `main` and rebase; never copy it.
+- Write in files of your own domain, not in central ones: a decision in
+  `docs/decisions/<CARD>-<slug>.md`, a lesson in `docs/lessons/YYYY-MM-DD-<slug>.md`, a backend domain
+  registers its own providers in its module.
+- `pnpm-lock.yaml` conflict: take `main`'s and run `pnpm install` again; never edit the lockfile by hand.
 
 ## Local development
 
@@ -69,8 +125,12 @@ pnpm workspaces + Turborepo. Apps live in `apps/`, shared code in `packages/`.
   ```
 
   It carries the Postgres credentials, the `NEXT_PUBLIC_*` variables and the port
-  mappings the apps need, mounts the source folders as volumes for hot reload, and its
-  backend service runs `db:migrate:deploy` and `db:seed` on start.
+  mappings the apps need, and mounts the source folders as volumes for hot reload. The
+  backend boots through `docker/dev-entrypoint.sh` (install → build packages → migrate →
+  seed → dev); a command after the service replaces only the last step:
+  `docker compose -f docker-compose.dev.yml run --rm backend pnpm --filter backend test`.
+- A new environment variable goes into `.env.example`, commented, in its app's block, in the
+  same PR. If production requires it, also into `docker-compose.yml` with `${VAR:?VAR is required}`.
 - Plain `docker compose up` is the **production** stack — it does not expose Postgres to
   the host and refuses to start without `POSTGRES_*`, `JWT_SECRET` and `NEXT_PUBLIC_*`
   in `.env`. Do not reach for it to run things locally.

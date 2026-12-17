@@ -6,14 +6,18 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "prisma generate && tsc",
+    "typecheck": "prisma generate && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:push": "echo '\\n❌ db:push is DISABLED. It bypasses migration history and desyncs prod.\\n   Use:  pnpm --filter @repo/database db:migrate:dev --name <descriptive>\\n' && exit 1",
     "db:seed": "tsx prisma/seed.ts",
     "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:new": "node scripts/new-migration.mjs",
+    "db:migrate:lint": "node scripts/check-migrations.mjs",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
     "db:migrate:resolve": "prisma migrate resolve",
-    "db:migrate:check": "prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code || (echo '\\n❌ DB schema drifts from schema.prisma — someone bypassed migrations (likely with db push).\\n   Fix by generating a migration:  pnpm --filter @repo/database db:migrate:dev --name <descriptive>\\n' && exit 1)"
+    "db:migrate:check": "prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --exit-code || (echo '\\n❌ DB schema drifts from schema.prisma — someone bypassed migrations (likely with db push).\\n   Fix by generating a migration:  pnpm --filter @repo/database db:migrate:dev --name <descriptive>\\n' && exit 1)",
+    "test": "node --test scripts/*.test.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
