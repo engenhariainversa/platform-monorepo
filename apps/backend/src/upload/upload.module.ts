@@ -1,22 +1,9 @@
 import { Module } from "@nestjs/common";
 import { UploadController } from "./upload.controller";
-import { MulterModule } from "@nestjs/platform-express";
-import { existsSync, mkdirSync } from "fs";
-import { join } from "path";
 
-const UPLOADS_DIR = join(process.cwd(), "uploads");
-
-// Ensure uploads directory exists
-if (!existsSync(UPLOADS_DIR)) {
-  mkdirSync(UPLOADS_DIR, { recursive: true });
-}
-
+// The controller keeps uploads in memory (multer memoryStorage), checks the bytes and writes
+// them to UPLOADS_DIR itself; it also creates that folder. Nothing else touches the disk.
 @Module({
-  imports: [
-    MulterModule.register({
-      dest: UPLOADS_DIR,
-    }),
-  ],
   controllers: [UploadController],
 })
 export class UploadModule {}
