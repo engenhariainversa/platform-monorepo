@@ -15,7 +15,7 @@ export default defineConfig({
     hookTimeout: 60_000,
     env: {
       DATABASE_URL: testDatabaseUrl(),
-      JWT_SECRET: "test-secret",
+      JWT_SECRET: "test-secret-0123456789abcdef0123456789",
       UPLOADS_DIR: "/tmp/ei-test-uploads",
       NODE_ENV: "test",
     },

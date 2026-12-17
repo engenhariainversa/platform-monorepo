@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createTestApp, createUser, errorCode, gql, jwtFor, resetDatabase } from "../../test/helpers";
 import { closeCodeOf, listen, openSocket, wsClient, wsRequest } from "../../test/ws";
 import { MAX_SOCKETS_PER_IP } from "./socket-registry";
+import { env } from "../config/env";
 
 const CREATE_KEY = `mutation { createApiKey(name: "ws", expiresIn: ONE_HOUR) { token apiKey { id } } }`;
 const REVOKE_KEY = `mutation ($id: ID!) { revokeApiKey(id: $id) { id } }`;
@@ -22,7 +23,7 @@ describe("graphql-ws transport", () => {
   });
   beforeEach(resetDatabase);
   afterEach(async () => {
-    delete process.env.CORS_ORIGINS;
+    env.CORS_ORIGINS = [];
     await Promise.all(disposables.splice(0).map((c) => c.dispose()));
   });
 
@@ -65,7 +66,7 @@ describe("graphql-ws transport", () => {
   });
 
   it("checks Origin against CORS_ORIGINS, letting non-browser clients through", async () => {
-    process.env.CORS_ORIGINS = "https://cms.test, https://site.test";
+    env.CORS_ORIGINS = ["https://cms.test", "https://site.test"];
     expect(await closeCodeOf(url, {}, { Origin: "https://evil.test" })).toBe(4403);
     const allowed = await openSocket(url, {}, { Origin: "https://site.test" });
     disposables.push(allowed.client);

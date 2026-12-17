@@ -10,6 +10,7 @@ import type { AuthenticatedUser } from "../auth/auth-kind";
 import { AuthService } from "../auth/auth.service";
 import { PresenterLinksService } from "../presenter-links/presenter-links.service";
 import { CLOSE_TOO_MANY, SocketRegistry } from "./socket-registry";
+import { env } from "../config/env";
 
 /** What the server knows about one acknowledged socket. */
 export interface SocketSession {
@@ -116,10 +117,8 @@ export function formatSocketResult(result: ExecutionResult): FormattedExecutionR
   };
 }
 
-function corsOrigins(): string[] | undefined {
-  return process.env.CORS_ORIGINS?.split(",")
-    .map((o) => o.trim())
-    .filter(Boolean);
+function corsOrigins(): string[] {
+  return env.CORS_ORIGINS;
 }
 
 @Injectable()
