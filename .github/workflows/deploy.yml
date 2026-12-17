@@ -48,7 +48,7 @@ jobs:
       - name: Run tests
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:55432/ei_ci
-          JWT_SECRET: ci-only-secret
+          JWT_SECRET: ci-only-secret-not-used-in-production-000
         run: pnpm turbo run test
 
   deploy:
