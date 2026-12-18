@@ -3,10 +3,20 @@ name: Deploy to Production
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      force_healthcheck_failure:
+        description: Fail the health check on purpose (tests the rollback)
+        type: boolean
+        default: false
 
+# One deploy at a time, never cancelled midway (a cut deploy leaves the stack half updated).
 concurrency:
   group: production-deploy
   cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -51,85 +61,138 @@ jobs:
           JWT_SECRET: ci-only-secret-not-used-in-production-000
         run: pnpm turbo run test
 
+  # deploy-kit github-selfhosted-deploy: build -> backup -> migrate (one-off container) -> :previous
+  # -> up --wait -> drift check -> health (inside each container and through the host nginx) -> smoke
+  # -> on failure after the new version started: rollback to :previous.
   deploy:
     needs: test
     runs-on: self-hosted
     environment: production
-    timeout-minutes: 30
+    timeout-minutes: 45
+    # Job level: every step that calls `docker compose` needs the same variables.
     env:
+      STATE_DIR: /opt/engenhariainversa
+      ENV_FILE: /opt/engenhariainversa/.env
       COMPOSE: docker compose --env-file /opt/engenhariainversa/.env -f docker-compose.yml
+      SERVICES: backend cms landing
+      DB_SERVICE: db
+      BACKUP_KEEP: "10"
+      # service=URL seen from INSIDE the container (the images have no curl: node fetch).
+      HEALTH_CHECKS: backend=http://127.0.0.1:4050/health cms=http://127.0.0.1:4051/login landing=http://127.0.0.1:4052/uso-da-marca
+      # host+path through the host nginx (TLS on 127.0.0.1, real Host), without going out to Cloudflare.
+      PROXY_CHECKS: api.engenhariainversa.com.br/health cms.engenhariainversa.com.br/login engenhariainversa.com.br/uso-da-marca
       # Baked into the Next bundles as the app version.
       GIT_SHA: ${{ github.sha }}
+      FORCE_HEALTHCHECK_FAILURE: ${{ inputs.force_healthcheck_failure || false }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Write .env from secrets to stable system path
-        env:
-          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
-          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
-          NEXT_PUBLIC_GRAPHQL_PATH: ${{ secrets.NEXT_PUBLIC_GRAPHQL_PATH }}
+      # The .env lives on the server and is only completed here, never rewritten; secrets do not go
+      # through GitHub. Fails (by name, never value) when a required one is missing.
+      - name: Ensure the .env on the server
+        run: bash deploy/ensure-env.sh "$ENV_FILE"
+
+      # Before the build, while :latest still names what is running (tagging changes nothing that runs).
+      # After the build the old image is dangling, and with the containerd image store it can no
+      # longer be tagged by id. The image id fallback covers a :latest that drifted from the container.
+      - name: Tag the running images as :previous
         run: |
-          mkdir -p /opt/engenhariainversa
-          {
-            printf 'POSTGRES_USER=%s\n' "$POSTGRES_USER"
-            printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD"
-            printf 'POSTGRES_DB=%s\n' "$POSTGRES_DB"
-            printf 'DATABASE_URL=%s\n' "$DATABASE_URL"
-            printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
-            printf 'NEXT_PUBLIC_API_URL=%s\n' "$NEXT_PUBLIC_API_URL"
-            printf 'NEXT_PUBLIC_GRAPHQL_PATH=%s\n' "$NEXT_PUBLIC_GRAPHQL_PATH"
-          } > /opt/engenhariainversa/.env
-          chmod 600 /opt/engenhariainversa/.env
+          : > "$RUNNER_TEMP/previous"
+          for s in $SERVICES; do
+            cid=$($COMPOSE ps -q "$s")
+            [ -n "$cid" ] || { echo "$s not running: no :previous (first deploy?)"; continue; }
+            repo=$(docker inspect -f '{{.Config.Image}}' "$cid"); repo=${repo%:latest}
+            running=$(docker inspect -f '{{.Image}}' "$cid")
+            if [ "$(docker image inspect -f '{{.Id}}' "$repo:latest" 2>/dev/null)" = "$running" ]; then
+              docker tag "$repo:latest" "$repo:previous"
+            else
+              docker tag "$running" "$repo:previous"
+            fi
+            echo "$s $repo" >> "$RUNNER_TEMP/previous"
+            echo "$repo:previous <- running $s"
+          done
 
+      # If the build fails, nothing changed: the running version stays up.
       - name: Build images
-        run: BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" $COMPOSE build
+        run: BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)" $COMPOSE build $SERVICES
 
-      # The images run as `node`. A named volume created by the old root images keeps root as owner;
-      # this makes it writable for the new backend (idempotent).
+      # pg_dump from inside the db container, with its own credentials (nothing reaches the log).
+      - name: Back up the database before migrating
+        run: |
+          if [ -z "$($COMPOSE ps -q --status running "$DB_SERVICE")" ]; then
+            echo "database not running (first deploy?): no backup"; exit 0
+          fi
+          mkdir -p "$STATE_DIR/backups"
+          umask 077
+          f="$STATE_DIR/backups/$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::7}.dump"
+          $COMPOSE exec -T "$DB_SERVICE" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$f.tmp"
+          mv "$f.tmp" "$f"
+          ls -1t "$STATE_DIR"/backups/*.dump | tail -n +$((BACKUP_KEEP + 1)) | xargs -r rm -f
+          echo "backup: $(basename "$f") ($(du -h "$f" | cut -f1)); keeping the last $BACKUP_KEEP"
+
+      # The images run as `node`; a volume created by an older root image keeps root as owner (idempotent).
       - name: Hand the uploads volume to the node user
         run: $COMPOSE run --rm --no-deps --user root --entrypoint sh backend -c 'chown -R node:node /app/apps/backend/uploads'
 
-      # Migrations and seed run here, not on boot: if they fail, the running version stays up.
+      # One-off container with the NEW image, before recreating anything: if it fails, the old app stays up.
       - name: Migrate and seed the database
         run: $COMPOSE run --rm backend sh -c 'pnpm --filter @repo/database db:migrate:deploy && pnpm --filter @repo/database db:seed'
 
-      - name: Start services
-        run: $COMPOSE up -d --remove-orphans
-
-      - name: Wait for backend to be healthy
-        run: |
-          cid=$($COMPOSE ps -q backend)
-          if [ -z "$cid" ]; then
-            echo "backend container not found"
-            exit 1
-          fi
-          for i in $(seq 1 60); do
-            status=$(docker inspect --format='{{.State.Health.Status}}' "$cid")
-            echo "attempt $i: backend health = $status"
-            if [ "$status" = "healthy" ]; then
-              break
-            fi
-            if [ "$i" = "60" ]; then
-              echo "backend failed to become healthy within 5 minutes"
-              $COMPOSE logs --tail=200 backend
-              exit 1
-            fi
-            sleep 5
-          done
+      # --wait waits for every healthcheck (all services have one).
+      - name: Start the new version
+        id: up
+        run: $COMPOSE up -d --remove-orphans --wait --wait-timeout 300
 
       - name: Verify DB schema matches schema.prisma (drift check)
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          cid=$($COMPOSE ps -q backend)
-          docker exec -e DATABASE_URL="$DATABASE_URL" "$cid" \
-            pnpm --filter @repo/database db:migrate:check
+        run: $COMPOSE exec -T backend pnpm --filter @repo/database db:migrate:check
 
+      - name: Health check
+        id: health
+        run: |
+          probe='fetch(process.argv[1]).then(r=>{console.log(process.argv[1],r.status);process.exit(r.ok?0:1)}).catch(e=>{console.log(process.argv[1],e.message);process.exit(1)})'
+          for pair in $HEALTH_CHECKS; do
+            s=${pair%%=*}; url=${pair#*=}; ok=0
+            for _ in $(seq 1 30); do
+              if $COMPOSE exec -T "$s" node -e "$probe" "$url"; then ok=1; break; fi
+              sleep 2
+            done
+            [ "$ok" = 1 ] || { echo "::error::$s did not answer $url"; exit 1; }
+          done
+          for target in $PROXY_CHECKS; do
+            host=${target%%/*}; path=/${target#*/}
+            code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 15 --resolve "$host:443:127.0.0.1" "https://$host$path" || true)
+            echo "nginx $host$path -> $code"
+            [ "$code" = 200 ] || { echo "::error::$host$path answered $code through the host nginx"; exit 1; }
+          done
+          if [ "$FORCE_HEALTHCHECK_FAILURE" = "true" ]; then
+            echo "::warning::force_healthcheck_failure: failing on purpose to test the rollback"
+            exit 1
+          fi
+
+      - name: Smoke test
+        id: smoke
+        run: bash deploy/smoke.sh
+
+      # Only when the new version started and did not answer. A failed build or migration never gets
+      # here: the old version never left. Migrations do not roll back (they are additive).
+      - name: Roll back to :previous
+        if: failure() && (steps.up.outcome == 'failure' || steps.health.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        run: |
+          [ -s "$RUNNER_TEMP/previous" ] || { echo "::error::no :previous; nothing to roll back to"; exit 1; }
+          svcs=""
+          while read -r s repo; do
+            docker tag "$repo:previous" "$repo:latest"
+            svcs="$svcs $s"
+          done < "$RUNNER_TEMP/previous"
+          $COMPOSE up -d --no-build --wait --wait-timeout 300 $svcs
+          echo "::error::the new version did not come up; rolled back to :previous ($svcs )"
+
+      - name: Logs
+        if: failure()
+        run: $COMPOSE logs --tail=150 || true
+
+      # Untagged images only: :previous stays until the next deploy.
       - name: Prune dangling images
-        if: always()
+        if: success()
         run: docker image prune -f

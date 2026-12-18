@@ -177,15 +177,26 @@ proxy network and an nginx conf.
 
 ## Deploy
 
-Push to `main` triggers `.github/workflows/deploy.yml` on the self-hosted runner. It
-writes `/opt/engenhariainversa/.env` from repository secrets (`chmod 600`), builds the
-images, hands the uploads volume to the `node` user, migrates and seeds in a one-off
-container, runs `up -d --remove-orphans`, waits for the backend health check
-(`GET /health`), runs the migration drift check and prunes images.
+Push to `main` triggers `.github/workflows/deploy.yml` on the self-hosted runner
+(deploy-kit `github-selfhosted-deploy`): `deploy/ensure-env.sh` completes
+`/opt/engenhariainversa/.env` on the server (never rewrites a line, never prints a value) →
+build → `pg_dump` to `/opt/engenhariainversa/backups` (last 10) → migrate and seed in a one-off
+container → tag the running images `:previous` → `up -d --wait` → drift check → health from
+inside each container and through the host nginx → `deploy/smoke.sh`. If the new version
+started and failed, it rolls back to `:previous` (the run still ends red).
 
-Required secrets: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`
-(host `db`), `JWT_SECRET`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GRAPHQL_PATH`. Keep the
-list in `.env.example` in sync when adding one.
+- **The repository is public, and so are the Actions logs.** A workflow never prints a secret,
+  a path inside the server or an address; checks print names, yes/no and HTTP codes.
+- **Secrets live only in the server `.env`.** A new variable: add it to `deploy/ensure-env.sh`
+  (generated, default, optional or required), to `.env.example` and to `docker-compose.yml`.
+  To change a value, edit the file on the server and run the workflow (`workflow_dispatch`).
+- **The compose project is `platform-monorepo`** (`name:` in `docker-compose.yml`) and the
+  images are `platform-monorepo-<service>`. Changing either creates new, empty volumes.
+- The apps publish their ports on `127.0.0.1` only; the host nginx proxies to them.
+- Test the rollback with *Run workflow → force_healthcheck_failure* (asks the owner first:
+  it recreates the production containers).
+- Restore a backup: `docker compose ... exec -T db pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean < <file>.dump`
+  (with the app stopped; migrations are additive, so the rollback of code never needs it).
 
 Live presentations use GraphQL subscriptions over a websocket on the backend's
 `/graphql`. The nginx and Cloudflare requirements of the production server are in

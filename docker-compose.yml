@@ -1,3 +1,7 @@
+# Production stack. The project name is fixed: the deploy checks out into the runner's work folder,
+# and a name taken from the folder would create a new project with new, empty volumes.
+name: platform-monorepo
+
 services:
   # ── PostgreSQL Database ─────────────────────────────────
   db:
@@ -19,12 +23,16 @@ services:
 
   # ── Backend (NestJS + GraphQL) ──────────────────────────
   backend:
+    # Fixed image name (the compose default for this project): the deploy tags the running one as
+    # :previous and rolls back to it.
+    image: platform-monorepo-backend
     build:
       context: .
       dockerfile: Dockerfile
       target: backend
+    # Loopback only: the host nginx proxies to 127.0.0.1; nothing else reaches the app directly.
     ports:
-      - "4050:4050"
+      - "127.0.0.1:4050:4050"
     environment:
       - NODE_ENV=production
       - PORT=4050
@@ -51,6 +59,9 @@ services:
 
   # ── CMS (Next.js) ──────────────────────────────────────
   cms:
+    # Fixed image name (the compose default for this project): the deploy tags the running one as
+    # :previous and rolls back to it.
+    image: platform-monorepo-cms
     build:
       context: .
       dockerfile: Dockerfile
@@ -60,8 +71,9 @@ services:
         - NEXT_PUBLIC_GRAPHQL_PATH=${NEXT_PUBLIC_GRAPHQL_PATH:?NEXT_PUBLIC_GRAPHQL_PATH is required}
         - GIT_SHA=${GIT_SHA:-dev}
         - BUILD_TIME=${BUILD_TIME:-}
+    # Loopback only: the host nginx proxies to 127.0.0.1; nothing else reaches the app directly.
     ports:
-      - "4051:4051"
+      - "127.0.0.1:4051:4051"
     environment:
       - NODE_ENV=production
       - PORT=4051
@@ -80,6 +92,9 @@ services:
 
   # ── Landing Page (Next.js) ──────────────────────────────
   landing:
+    # Fixed image name (the compose default for this project): the deploy tags the running one as
+    # :previous and rolls back to it.
+    image: platform-monorepo-landing
     build:
       context: .
       dockerfile: Dockerfile
@@ -89,8 +104,9 @@ services:
         - NEXT_PUBLIC_GRAPHQL_PATH=${NEXT_PUBLIC_GRAPHQL_PATH:?NEXT_PUBLIC_GRAPHQL_PATH is required}
         - GIT_SHA=${GIT_SHA:-dev}
         - BUILD_TIME=${BUILD_TIME:-}
+    # Loopback only: the host nginx proxies to 127.0.0.1; nothing else reaches the app directly.
     ports:
-      - "4052:4052"
+      - "127.0.0.1:4052:4052"
     environment:
       - NODE_ENV=production
       - PORT=4052
