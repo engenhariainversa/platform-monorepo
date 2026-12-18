@@ -9,6 +9,7 @@ export type User = {
   role: Role;
   // Only present in the users listing selection set.
   createdAt?: string;
+  isActive?: boolean;
 };
 
 /** Returned by the `login` / `setupAdmin` mutations. */

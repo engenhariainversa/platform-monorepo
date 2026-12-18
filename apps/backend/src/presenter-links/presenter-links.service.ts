@@ -82,7 +82,14 @@ export class PresenterLinksService {
         presentation: { select: { deletedAt: true } },
       },
     });
-    if (!link || link.revokedAt || link.expiresAt.getTime() <= Date.now() || link.presentation.deletedAt) {
+    if (
+      !link ||
+      link.revokedAt ||
+      link.expiresAt.getTime() <= Date.now() ||
+      link.presentation.deletedAt ||
+      // A link acts as its creator: a deactivated member's links stop with them.
+      !link.createdBy.isActive
+    ) {
       throw new UnauthorizedException(LINK_GONE);
     }
 

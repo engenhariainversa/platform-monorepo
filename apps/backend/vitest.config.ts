@@ -16,6 +16,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: testDatabaseUrl(),
       JWT_SECRET: "test-secret-0123456789abcdef0123456789",
+      STAFF_JWT_SECRET: "test-staff-secret-0123456789abcdef01234",
       UPLOADS_DIR: "/tmp/ei-test-uploads",
       NODE_ENV: "test",
     },

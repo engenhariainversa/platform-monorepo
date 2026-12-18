@@ -60,7 +60,18 @@ export class UsersResolver {
   @Resource("users", "delete")
   async deleteUser(@Args("id") id: string, @CurrentUser() actor: Actor): Promise<boolean> {
     await this.usersService.assertMayManage(actor, { targetId: id });
-    await this.usersService.delete(id);
+    await this.usersService.delete(actor, id);
     return true;
+  }
+
+  @Mutation(() => UserType)
+  @Resource("users", "update")
+  async setUserActive(
+    @Args("id") id: string,
+    @Args("active") active: boolean,
+    @CurrentUser() actor: Actor,
+  ): Promise<UserType> {
+    await this.usersService.assertMayManage(actor, { targetId: id });
+    return this.usersService.setActive(actor, id, active) as unknown as UserType;
   }
 }

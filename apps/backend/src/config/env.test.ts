@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseEnv } from "./env";
 
 const SECRET = "a".repeat(32);
-const base = { DATABASE_URL: "postgresql://u:p@localhost:5432/db", JWT_SECRET: SECRET };
+const base = { DATABASE_URL: "postgresql://u:p@localhost:5432/db", JWT_SECRET: SECRET, STAFF_JWT_SECRET: "s".repeat(32) };
 const production = {
   ...base,
   NODE_ENV: "production",
@@ -38,10 +38,16 @@ describe("parseEnv", () => {
     expect(message).not.toContain("short-secret");
   });
 
+  it("reads STAFF_BOOTSTRAP_EMAILS as a lowercase list", () => {
+    expect(parseEnv(base).STAFF_BOOTSTRAP_EMAILS).toEqual([]);
+    expect(parseEnv({ ...base, STAFF_BOOTSTRAP_EMAILS: " Ana@X.com, b@y.com ," }).STAFF_BOOTSTRAP_EMAILS).toEqual(["ana@x.com", "b@y.com"]);
+  });
+
   it("refuses a STAFF_JWT_SECRET equal to JWT_SECRET", () => {
     expect(() => parseEnv({ ...base, STAFF_JWT_SECRET: SECRET })).toThrow(/STAFF_JWT_SECRET: must differ/);
     expect(parseEnv({ ...base, STAFF_JWT_SECRET: "b".repeat(32) }).STAFF_JWT_SECRET).toBe("b".repeat(32));
-    expect(parseEnv({ ...base, STAFF_JWT_SECRET: "" }).STAFF_JWT_SECRET).toBeUndefined();
+    expect(() => parseEnv({ ...base, STAFF_JWT_SECRET: "" })).toThrow(/STAFF_JWT_SECRET/);
+    expect(() => parseEnv({ ...base, STAFF_JWT_SECRET: undefined })).toThrow(/STAFF_JWT_SECRET/);
   });
 
   it("refuses fake Google in production and allows it elsewhere", () => {

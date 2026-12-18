@@ -1,71 +1,54 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { env } from "../config/env";
 import { UsersService } from "../users/users.service";
+import type { AuthenticatedUser } from "./auth-kind";
+import { RealmTokens } from "./realm";
+
+const BAD_CREDENTIALS = "Credenciais inválidas";
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
-    private readonly jwtService: JwtService,
+    private readonly tokens: RealmTokens,
   ) {}
 
   async login(identifier: string, password: string) {
     const user = await this.usersService.findByEmailOrUsername(identifier);
-    if (!user) {
-      throw new UnauthorizedException("Credenciais inválidas");
-    }
-
-    const isValid = await this.usersService.validatePassword(
-      password,
-      user.password,
-    );
-    if (!isValid) {
-      throw new UnauthorizedException("Credenciais inválidas");
-    }
-
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role.name,
-    });
-
-    return { token, user };
+    // Same message for an unknown, wrong or deactivated account: the form does not tell which.
+    if (!user || !user.isActive) throw new UnauthorizedException(BAD_CREDENTIALS);
+    const isValid = await this.usersService.validatePassword(password, user.password);
+    if (!isValid) throw new UnauthorizedException(BAD_CREDENTIALS);
+    return { token: this.tokens.sign("staff", "session", user), user };
   }
 
-  async setupAdmin(input: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    username: string;
-    password: string;
-  }) {
-    const adminCount = await this.usersService.countAdmins();
-    if (adminCount > 0) {
-      throw new UnauthorizedException(
-        "Admin já foi configurado. Use o login.",
-      );
+  /**
+   * First admin of an empty database. Only for an email in STAFF_BOOTSTRAP_EMAILS (any email in
+   * development when the list is empty) and only while no admin exists.
+   */
+  async setupAdmin(input: { firstName: string; lastName: string; email: string; username: string; password: string }) {
+    if (!mayBootstrap(input.email)) {
+      throw new ForbiddenException("Este e-mail não pode criar o primeiro administrador");
     }
-
-    const user = await this.usersService.create({
-      ...input,
-      roleName: "ADMIN",
-    });
-
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role.name,
-    });
-
-    return { token, user };
+    if ((await this.usersService.countAdmins()) > 0) {
+      throw new UnauthorizedException("Admin já foi configurado. Use o login.");
+    }
+    const user = await this.usersService.create({ ...input, roleName: "ADMIN" });
+    return { token: this.tokens.sign("staff", "session", user), user };
   }
 
   async hasAdmin(): Promise<boolean> {
-    const count = await this.usersService.countAdmins();
-    return count > 0;
+    return (await this.usersService.countAdmins()) > 0;
   }
 
-  async validateUserById(userId: string) {
-    return this.usersService.findById(userId);
+  /** The member behind a session, or null when gone or deactivated. */
+  async activeUserById(userId: string): Promise<AuthenticatedUser | null> {
+    const user = await this.usersService.findById(userId);
+    return user && user.isActive ? user : null;
   }
+}
+
+export function mayBootstrap(email: string, list = env.STAFF_BOOTSTRAP_EMAILS, nodeEnv = env.NODE_ENV): boolean {
+  if (list.length === 0) return nodeEnv !== "production";
+  return list.includes(email.trim().toLowerCase());
 }

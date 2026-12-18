@@ -25,6 +25,9 @@ export class UserType {
   role!: RoleType;
 
   @Field()
+  isActive!: boolean;
+
+  @Field()
   createdAt!: Date;
 
   @Field()

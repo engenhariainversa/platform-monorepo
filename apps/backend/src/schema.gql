@@ -34,6 +34,7 @@ type UserType {
   username: String!
   roleId: String!
   role: RoleType!
+  isActive: Boolean!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -339,6 +340,7 @@ type Mutation {
   updateUser(id: String!, input: UpdateUserInput!): UserType!
   updateUserRole(id: String!, roleName: String!): UserType!
   deleteUser(id: String!): Boolean!
+  setUserActive(id: String!, active: Boolean!): UserType!
   createApiKey(name: String!, expiresIn: ApiKeyExpiry!): CreatedApiKey!
   revokeApiKey(id: ID!): ApiKey!
   createPresenterLink(presentationId: ID!, name: String!, expiresIn: PresenterLinkExpiry!): CreatedPresenterLink!

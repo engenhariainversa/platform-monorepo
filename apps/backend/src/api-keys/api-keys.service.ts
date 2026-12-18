@@ -57,6 +57,8 @@ export class ApiKeysService {
     if (!key) throw new UnauthorizedException("Chave inválida");
     if (key.revokedAt) throw new UnauthorizedException("Chave revogada");
     if (key.expiresAt.getTime() <= Date.now()) throw new UnauthorizedException("Chave expirada");
+    // A key acts as its creator: a deactivated member's keys stop with them.
+    if (!key.createdBy.isActive) throw new UnauthorizedException("Chave inválida");
 
     if (!key.lastUsedAt || Date.now() - key.lastUsedAt.getTime() > LAST_USED_RESOLUTION_MS) {
       await prisma.apiKey.update({ where: { id: key.id }, data: { lastUsedAt: new Date() } });
