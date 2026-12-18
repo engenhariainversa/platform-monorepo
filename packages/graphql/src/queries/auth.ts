@@ -1,50 +1,11 @@
 import { gql } from "@apollo/client";
 
+// login, setupAdmin, staffRefreshSession and logout are called only by the CMS server
+// (apps/cms/app/api/session): their tokens never reach the page.
+
 export const HAS_ADMIN = gql`
   query HasAdmin {
     hasAdmin
-  }
-`;
-
-export const SETUP_ADMIN = gql`
-  mutation SetupAdmin($input: SetupAdminInput!) {
-    setupAdmin(input: $input) {
-      token
-      user {
-        id
-        firstName
-        lastName
-        email
-        username
-        role {
-          id
-          name
-          label
-          isAdmin
-        }
-      }
-    }
-  }
-`;
-
-export const LOGIN = gql`
-  mutation Login($input: LoginInput!) {
-    login(input: $input) {
-      token
-      user {
-        id
-        firstName
-        lastName
-        email
-        username
-        role {
-          id
-          name
-          label
-          isAdmin
-        }
-      }
-    }
   }
 `;
 

@@ -3,6 +3,7 @@ import { env } from "../config/env";
 import { UsersService } from "../users/users.service";
 import type { AuthenticatedUser } from "./auth-kind";
 import { RealmTokens } from "./realm";
+import { RefreshTokensService } from "./refresh-tokens.service";
 
 const BAD_CREDENTIALS = "Credenciais inválidas";
 
@@ -11,7 +12,38 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly tokens: RealmTokens,
+    private readonly refreshTokens: RefreshTokensService,
   ) {}
+
+  /** Access + a new refresh family (one login). */
+  private async startSession(user: { id: string; email: string }) {
+    const refresh = await this.refreshTokens.open(user.id);
+    return {
+      token: this.tokens.sign("staff", "session", user),
+      refreshToken: refresh.refreshToken,
+      refreshExpiresAt: refresh.expiresAt,
+    };
+  }
+
+  /** Rotates the refresh token; a deactivated member's session ends here too. */
+  async refreshSession(refreshToken: string) {
+    const refresh = await this.refreshTokens.rotate(refreshToken);
+    const user = await this.activeUserById(refresh.userId);
+    if (!user) {
+      await this.refreshTokens.revokeAllOfUser(refresh.userId);
+      throw new UnauthorizedException("Sessão encerrada");
+    }
+    return { token: this.tokens.sign("staff", "session", user), refreshToken: refresh.refreshToken, refreshExpiresAt: refresh.expiresAt };
+  }
+
+  logout(refreshToken: string): Promise<void> {
+    return this.refreshTokens.revokeFamilyOf(refreshToken);
+  }
+
+  /** 60 s ticket for the live socket (`kind: realtime`): the page's JS never sees the session. */
+  realtimeTicket(user: { id: string; email: string }): string {
+    return this.tokens.sign("staff", "realtime", user);
+  }
 
   async login(identifier: string, password: string) {
     const user = await this.usersService.findByEmailOrUsername(identifier);
@@ -19,7 +51,7 @@ export class AuthService {
     if (!user || !user.isActive) throw new UnauthorizedException(BAD_CREDENTIALS);
     const isValid = await this.usersService.validatePassword(password, user.password);
     if (!isValid) throw new UnauthorizedException(BAD_CREDENTIALS);
-    return { token: this.tokens.sign("staff", "session", user), user };
+    return { ...(await this.startSession(user)), user };
   }
 
   /**
@@ -34,7 +66,7 @@ export class AuthService {
       throw new UnauthorizedException("Admin já foi configurado. Use o login.");
     }
     const user = await this.usersService.create({ ...input, roleName: "ADMIN" });
-    return { token: this.tokens.sign("staff", "session", user), user };
+    return { ...(await this.startSession(user)), user };
   }
 
   async hasAdmin(): Promise<boolean> {

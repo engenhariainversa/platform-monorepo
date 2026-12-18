@@ -2,19 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import { ApolloProvider } from "@apollo/client/react";
-import { createApolloClient, getAuthToken, GRAPHQL_URL } from "../client";
+import { createApolloClient, GRAPHQL_URL } from "../client";
 
 export type ApolloWrapperProps = {
   children: ReactNode;
   /** GraphQL endpoint override. Defaults to the shared `GRAPHQL_URL`. */
   uri?: string;
   /**
-   * Name of the cookie holding a bearer token. When provided, requests are
-   * authenticated with that token (used by the CMS); omit for public apps
-   * like the landing. A string keeps this prop serializable across the
-   * Server/Client Component boundary.
+   * Same-origin proxy that holds the session (the CMS: `/api/graphql`). HTTP operations go there
+   * and the proxy attaches the token from its HttpOnly cookie; the websocket still goes to `uri`,
+   * opened with a realtime ticket minted through the proxy. Omit for public apps (the landing).
    */
-  tokenCookieName?: string;
+  proxyUri?: string;
   /** Open a websocket for live sessions (subscriptions). Lazy: connects on first use. */
   live?: boolean;
 };
@@ -27,17 +26,32 @@ export type ApolloWrapperProps = {
 export function ApolloWrapper({
   children,
   uri = GRAPHQL_URL,
-  tokenCookieName,
+  proxyUri,
   live = false,
 }: ApolloWrapperProps) {
   const [client] = useState(() =>
     createApolloClient({
-      uri,
-      getToken: tokenCookieName
-        ? () => getAuthToken(tokenCookieName)
-        : undefined,
+      uri: proxyUri ?? uri,
+      wsUri: uri,
+      socketParams: proxyUri ? () => realtimeTicketParams(proxyUri) : undefined,
       live,
     }),
   );
   return <ApolloProvider client={client}>{children}</ApolloProvider>;
+}
+
+/** `{ ticket }` for the socket, or `{}` (anonymous viewer) when there is no session. */
+async function realtimeTicketParams(proxyUri: string): Promise<Record<string, unknown>> {
+  try {
+    const res = await fetch(proxyUri, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: "mutation RealtimeTicket { realtimeTicket }" }),
+    });
+    const json = (await res.json()) as { data?: { realtimeTicket?: string } | null };
+    const ticket = json.data?.realtimeTicket;
+    return ticket ? { ticket } : {};
+  } catch {
+    return {};
+  }
 }

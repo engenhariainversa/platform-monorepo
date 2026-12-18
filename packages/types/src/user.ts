@@ -11,9 +11,3 @@ export type User = {
   createdAt?: string;
   isActive?: boolean;
 };
-
-/** Returned by the `login` / `setupAdmin` mutations. */
-export type AuthPayload = {
-  token: string;
-  user: User;
-};

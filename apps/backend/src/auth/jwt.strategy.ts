@@ -21,9 +21,16 @@ export class JwtStrategy extends PassportStrategy(Strategy, "jwt") {
   }
 
   /** No Bearer: null ("not mine"), so an optional guard serves the request as anonymous. */
-  async validate(req: Request): Promise<AuthenticatedUser | null> {
+  async validate(req: Request & { socketSession?: { staffUserId?: string } }): Promise<AuthenticatedUser | null> {
     const token = /^Bearer\s+(\S+)$/i.exec(req.headers?.authorization ?? "")?.[1];
-    if (!token) return null;
+    if (!token) {
+      // A live socket opened with a realtime ticket (set server-side in SocketAuthService.onConnect).
+      const staffUserId = req.socketSession?.staffUserId;
+      if (!staffUserId) return null;
+      const user = await this.authService.activeUserById(staffUserId);
+      if (!user) throw new UnauthorizedException("Sessão inválida");
+      return user;
+    }
     const payload = this.tokens.verify("staff", "session", token);
     const user = await this.authService.activeUserById(payload.sub);
     if (!user) throw new UnauthorizedException("Sessão inválida");

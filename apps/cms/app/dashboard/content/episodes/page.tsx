@@ -189,7 +189,7 @@ export default function EpisodesContentPage() {
     if (!file) return;
     setUploading(epId);
     try {
-      const result = await uploadFile(file);
+      const result = await uploadFile(file, "/api");
       await handleUpdate(epId, "imageUrl", result.url);
     } catch (err) {
       console.error("Upload failed", err);

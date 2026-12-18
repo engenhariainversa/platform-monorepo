@@ -224,7 +224,7 @@ function ImageInput({ field, path, value, issues, onChange }: FieldInputProps) {
     setUploading(true);
     setError("");
     try {
-      const { url } = await uploadFile(file);
+      const { url } = await uploadFile(file, "/api");
       onChange([...path, "url"], url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao enviar");

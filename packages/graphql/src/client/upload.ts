@@ -1,5 +1,4 @@
 import { BASE_URL } from "./config";
-import { getAuthToken } from "./auth";
 
 /**
  * Resolves an upload path returned by the API (e.g. `/uploads/live.png`) into a
@@ -15,23 +14,18 @@ export function getUploadUrl(path: string, baseUrl: string = BASE_URL): string {
 }
 
 /**
- * Uploads a file to the API's `/uploads` endpoint, authenticating with the
- * stored token. Returns the stored path (feed it back through `getUploadUrl`
- * to display).
+ * Uploads a file to `<baseUrl>/uploads`. The CMS passes `/api`: its same-origin proxy attaches the
+ * staff session from the HttpOnly cookie. Returns the stored path (feed it back through
+ * `getUploadUrl` to display).
  */
 export async function uploadFile(
   file: File,
   baseUrl: string = BASE_URL,
 ): Promise<{ url: string; filename: string }> {
-  const token = getAuthToken();
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch(`${baseUrl}/uploads`, {
-    method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-    body: formData,
-  });
+  const res = await fetch(`${baseUrl}/uploads`, { method: "POST", body: formData });
 
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
