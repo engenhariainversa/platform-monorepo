@@ -5,8 +5,13 @@ import {
   BRAND_COLOR_ORDER,
   BRAND_FONTS,
   BRAND_TAGLINE,
+  LIGHT_ACCENTS,
+  LIGHT_ERROR,
   LOGO_GEOMETRY,
   Logo,
+  THEME_LIGHT,
+  contrastRatio,
+  type AccentName,
   type BrandColorName,
   type LogoName,
 } from "@repo/ui/brand";
@@ -22,7 +27,7 @@ import { landingContent } from "../../lib/landing-content";
 export const dynamic = "force-dynamic";
 
 const DESCRIPTION =
-  "Logo e variações, área de proteção, tamanho mínimo, cores, tipografia, usos corretos e incorretos e arquivos para baixar da marca Engenharia Inversa.";
+  "Logo e variações, área de proteção, tamanho mínimo, cores, paleta clara, tipografia, usos corretos e incorretos e arquivos para baixar da marca Engenharia Inversa.";
 
 export function generateMetadata(): Metadata {
   const site = siteMetadata();
@@ -41,6 +46,7 @@ const SECTIONS = [
   { id: "protecao", label: "Área de proteção" },
   { id: "tamanho-minimo", label: "Tamanho mínimo" },
   { id: "cores", label: "Cores" },
+  { id: "paleta-clara", label: "Paleta clara" },
   { id: "tipografia", label: "Tipografia" },
   { id: "usos-corretos", label: "Usos corretos" },
   { id: "usos-incorretos", label: "Usos incorretos" },
@@ -61,6 +67,7 @@ export default async function UsoDaMarcaPage() {
             <ClearSpaceSection />
             <MinimumSizeSection />
             <ColorsSection />
+            <LightPaletteSection />
             <TypographySection />
             <CorrectUseSection />
             <IncorrectUseSection />
@@ -261,6 +268,153 @@ function ColorsSection() {
       <p className="mt-md text-sm text-on-surface-variant max-w-2xl">
         CMYK por conversão padrão, sem perfil de cor: confira no software de impressão antes de fechar a arte final.
       </p>
+    </Section>
+  );
+}
+
+const LIGHT_NEUTRALS: { key: keyof typeof THEME_LIGHT; label: string; role: string }[] = [
+  { key: "background", label: "Fundo", role: "O branco da marca" },
+  { key: "surfaceLowest", label: "Superfície 0", role: "Cartões sobre o fundo" },
+  { key: "surfaceLow", label: "Superfície 1", role: "Seções alternadas" },
+  { key: "surface", label: "Superfície 2", role: "Blocos e campos" },
+  { key: "surfaceHigh", label: "Superfície 3", role: "Hover, itens selecionados" },
+  { key: "surfaceHighest", label: "Superfície 4", role: "O mais escuro dos fundos" },
+  { key: "outlineVariant", label: "Divisória", role: "Linhas decorativas, sem contraste exigido" },
+  { key: "outline", label: "Contorno", role: "Bordas de campos e controles (3:1)" },
+  { key: "onSurfaceVariant", label: "Texto secundário", role: "Legendas e apoio (4,5:1)" },
+  { key: "onSurface", label: "Texto", role: "O preto da marca" },
+];
+
+const ACCENT_LABELS: Record<AccentName, string> = { azul: "Azul", amarelo: "Amarelo", laranja: "Laranja", verde: "Verde" };
+
+/** "7,9:1" — the worst case over every light surface, in Brazilian notation. */
+function worstRatio(color: string, surfaces: string[]): string {
+  const ratio = Math.min(...surfaces.map((surface) => contrastRatio(color, surface)));
+  return `${(Math.floor(ratio * 10) / 10).toFixed(1).replace(".", ",")}:1`;
+}
+
+const LIGHT_SURFACES = [
+  THEME_LIGHT.background,
+  THEME_LIGHT.surfaceLowest,
+  THEME_LIGHT.surfaceLow,
+  THEME_LIGHT.surface,
+  THEME_LIGHT.surfaceHigh,
+  THEME_LIGHT.surfaceHighest,
+];
+
+function LightPaletteSection() {
+  const t = THEME_LIGHT;
+  return (
+    <Section
+      id="paleta-clara"
+      title="Paleta clara"
+      intro={
+        <p>
+          Para interfaces e peças com fundo claro. Os fundos partem do branco da marca e escurecem em passos curtos
+          até o preto; o texto é o preto da marca. As cores de destaque continuam as da marca como preenchimento, mas,
+          como texto sobre fundo claro, nenhuma delas chega ao contraste mínimo (AA, 4,5:1): para texto, links e ícones
+          use o tom escuro de cada uma, do mesmo matiz. Toda combinação abaixo passa em AA em qualquer fundo claro.
+        </p>
+      }
+    >
+      {/* Rendered with the light tokens themselves, whatever the page theme. */}
+      <div className="rounded-xl border border-outline-variant overflow-hidden" style={{ backgroundColor: t.background, color: t.onSurface }}>
+        <div className="p-md md:p-lg grid grid-cols-1 md:grid-cols-2 gap-lg">
+          <div className="space-y-md">
+            <p className="font-headline text-[40px] leading-none">{BRAND_TAGLINE}</p>
+            <p className="text-sm" style={{ color: t.onSurfaceVariant }}>
+              Texto secundário, para legendas e apoio. Um{" "}
+              <a href="#paleta-clara" className="underline underline-offset-4" style={{ color: LIGHT_ACCENTS.azul.text }}>
+                link em azul escuro
+              </a>
+              .
+            </p>
+            <div className="flex flex-wrap gap-sm">
+              <span className="rounded-lg px-md py-sm font-bold text-sm uppercase" style={{ backgroundColor: LIGHT_ACCENTS.azul.fill, color: LIGHT_ACCENTS.azul.onFill }}>
+                Ação principal
+              </span>
+              <span className="rounded-lg px-md py-sm font-bold text-sm uppercase border" style={{ borderColor: t.outline, color: t.onSurface }}>
+                Secundária
+              </span>
+            </div>
+            <div className="rounded-lg px-md py-sm text-sm border" style={{ backgroundColor: t.surfaceLowest, borderColor: t.outline, color: t.onSurfaceVariant }}>
+              seu@email.com
+            </div>
+            <div className="flex flex-wrap gap-xs">
+              {(Object.keys(ACCENT_LABELS) as AccentName[]).map((name) => (
+                <span key={name} className="rounded px-sm py-0.5 text-xs font-bold" style={{ backgroundColor: LIGHT_ACCENTS[name].fill, color: LIGHT_ACCENTS[name].onFill }}>
+                  {ACCENT_LABELS[name]}
+                </span>
+              ))}
+              <span className="rounded px-sm py-0.5 text-xs font-bold" style={{ backgroundColor: LIGHT_ERROR.container, color: LIGHT_ERROR.onContainer }}>
+                Erro
+              </span>
+            </div>
+          </div>
+          <div className="rounded-lg p-md space-y-sm" style={{ backgroundColor: t.surface }}>
+            {(Object.keys(ACCENT_LABELS) as AccentName[]).map((name) => (
+              <p key={name} className="text-sm font-semibold" style={{ color: LIGHT_ACCENTS[name].text }}>
+                {ACCENT_LABELS[name]} escuro: texto sobre superfície
+              </p>
+            ))}
+            <p className="text-sm font-semibold" style={{ color: LIGHT_ERROR.text }}>
+              Erro: mensagem de validação
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h3 className="font-headline text-2xl text-on-surface mt-lg mb-md">Neutros</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter">
+        {LIGHT_NEUTRALS.map(({ key, label, role }) => {
+          const hexValue = t[key];
+          const isText = key === "onSurface" || key === "onSurfaceVariant";
+          return (
+            <div key={key} className="rounded-xl overflow-hidden border border-outline-variant" style={{ backgroundColor: t.background, color: t.onSurface }}>
+              <div className="h-16" style={{ backgroundColor: hexValue }} />
+              <div className="p-sm">
+                <p className="font-semibold">{label}</p>
+                <p className="text-xs" style={{ color: t.onSurfaceVariant }}>
+                  {role}
+                  {isText || key === "outline" ? ` · pior caso ${worstRatio(hexValue, LIGHT_SURFACES)}` : ""}
+                </p>
+                <CopyValue label="HEX" value={hexValue} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <h3 className="font-headline text-2xl text-on-surface mt-lg mb-md">Destaques</h3>
+      <div className="space-y-gutter">
+        {(Object.keys(ACCENT_LABELS) as AccentName[]).map((name) => {
+          const accent = LIGHT_ACCENTS[name];
+          return (
+            <div key={name} className="rounded-xl grid grid-cols-1 md:grid-cols-2 overflow-hidden border border-outline-variant" style={{ backgroundColor: t.background, color: t.onSurface }}>
+              <div className="p-md" style={{ backgroundColor: accent.fill, color: accent.onFill }}>
+                <p className="font-headline text-[32px] leading-none">{ACCENT_LABELS[name]}</p>
+                <p className="mt-xs text-sm">Preenchimento · texto em cima {worstRatio(accent.onFill, [accent.fill])}</p>
+                <CopyValue label="HEX" value={accent.fill} />
+              </div>
+              <div className="p-md">
+                <p className="font-semibold text-lg" style={{ color: accent.text }}>
+                  {ACCENT_LABELS[name]} escuro
+                </p>
+                <p className="mt-xs text-sm" style={{ color: t.onSurfaceVariant }}>
+                  Texto, links e ícones · pior caso {worstRatio(accent.text, LIGHT_SURFACES)}
+                </p>
+                <CopyValue label="HEX" value={accent.text} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <ul className="mt-md space-y-xs text-sm text-on-surface-variant max-w-2xl list-disc pl-md">
+        <li>A ação principal usa o azul escuro: texto branco sobre o azul da marca fica em 3,95:1.</li>
+        <li>O azul da marca segue nos grafismos, no logo e em títulos grandes (acima de 24 px), onde 3:1 basta.</li>
+        <li>Amarelo só como preenchimento, com texto preto. Como texto, use o amarelo escuro.</li>
+      </ul>
     </Section>
   );
 }

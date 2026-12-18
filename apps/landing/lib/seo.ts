@@ -18,8 +18,8 @@ export const PAGES = [
   {
     path: "/uso-da-marca",
     title: "Uso da marca",
-    summary: "Logo e variações, área de proteção, cores, tipografia, usos corretos e incorretos e arquivos da marca.",
-    updated: "2026-12-11",
+    summary: "Logo e variações, área de proteção, cores, paleta clara, tipografia, usos corretos e incorretos e arquivos da marca.",
+    updated: "2026-12-18",
     priority: 0.5,
   },
 ] as const;

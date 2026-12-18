@@ -100,6 +100,59 @@ export const THEME = {
 } as const;
 
 /**
+ * The light interface, same keys as THEME. Surfaces are the brand white and steps from it toward the
+ * brand black; text is the brand black. Only the neutral steps are derived. Every pair used for text
+ * passes WCAG AA (4.5:1) and outlines 3:1 on every surface (contrast.test.ts).
+ */
+export const THEME_LIGHT = {
+  background: BRAND_COLORS.branco.hex,
+  surfaceLowest: "#FFFFFF",
+  surfaceLow: "#F3F2F1",
+  surface: "#EEEDEC",
+  surfaceHigh: "#E8E7E6",
+  surfaceHighest: "#E2E1E0",
+  surfaceBright: "#FFFFFF",
+  onSurface: BRAND_COLORS.preto.hex,
+  onSurfaceVariant: "#5C5A5A",
+  outline: "#716F6E",
+  outlineVariant: "#DAD8D8",
+} as const satisfies Record<keyof typeof THEME, string>;
+
+export type AccentName = "azul" | "amarelo" | "laranja" | "verde";
+
+/**
+ * How each accent is used on the light surfaces. `fill` is a background with `onFill` text on it;
+ * `text` is the accent as text, links and icons. On a light background the brand accents are too
+ * light to read as text (azul 3.95:1, laranja 3.17:1, verde 2.25:1, amarelo 1.33:1 on the brand
+ * white), so `text` is the same hue darkened until it passes AA on every light surface. The
+ * primary action fills with the dark azul: white on the brand azul is 3.95:1.
+ */
+export const LIGHT_ACCENTS: Record<AccentName, { fill: string; onFill: string; text: string }> = {
+  azul: { fill: "#1B64AE", onFill: BRAND_COLORS.branco.hex, text: "#1B64AE" },
+  amarelo: { fill: BRAND_COLORS.amarelo.hex, onFill: BRAND_COLORS.preto.hex, text: "#706110" },
+  laranja: { fill: BRAND_COLORS.laranja.hex, onFill: BRAND_COLORS.preto.hex, text: "#A84320" },
+  verde: { fill: BRAND_COLORS.verde.hex, onFill: BRAND_COLORS.preto.hex, text: "#1A7137" },
+};
+
+/** Functional error colours of the light interface (never a brand orange). */
+export const LIGHT_ERROR = { text: "#B3261E", fill: "#B3261E", onFill: BRAND_COLORS.branco.hex, container: "#FFDAD6", onContainer: "#410E0B" } as const;
+
+/** WCAG 2 relative luminance of a #RRGGBB colour. */
+export function relativeLuminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG 2 contrast ratio between two #RRGGBB colours (1 to 21). */
+export function contrastRatio(a: string, b: string): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
  * The brand stripe: the four accent colours as solid, equal bands. It replaces
  * the old "pipeline" gradient — the identity uses flat colour, never gradients.
  * Every stop carries a unit: Satori rejects unitless stops
