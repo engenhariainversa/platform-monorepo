@@ -1,0 +1,23 @@
+name: Prepare the workspace
+description: pnpm 9.0.0 (same as the images), Node 22, dependencies and the compiled packages.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 9.0.0
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # @repo/database and @repo/slides are consumed through dist/.
+    - name: Build compiled packages
+      shell: bash
+      run: pnpm turbo run build --filter=@repo/database --filter=@repo/slides
