@@ -18,6 +18,8 @@ ENV_FILE="${1:?usage: ensure-env.sh <path-to-.env>}"
 GENERATED=(
   "POSTGRES_PASSWORD=openssl rand -hex 24"
   "JWT_SECRET=openssl rand -hex 64"
+  # Staff (CMS) sessions, from EI-68. Generating it before that PR merges is harmless (unused).
+  "STAFF_JWT_SECRET=openssl rand -hex 64"
 )
 # Non-secret defaults. Added only when the key is missing.
 DEFAULTS=(
@@ -30,7 +32,8 @@ DEFAULTS=(
 OPTIONAL=()
 # Required: the deploy stops when missing or empty.
 REQUIRED=(
-  POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB DATABASE_URL JWT_SECRET NEXT_PUBLIC_API_URL NEXT_PUBLIC_GRAPHQL_PATH
+  POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB DATABASE_URL JWT_SECRET STAFF_JWT_SECRET NEXT_PUBLIC_API_URL
+  NEXT_PUBLIC_GRAPHQL_PATH
 )
 # Recommended: empty gives a ::warning:: (the app starts, something is off).
 RECOMMENDED=()
@@ -88,7 +91,10 @@ for name in ${RECOMMENDED[@]+"${RECOMMENDED[@]}"}; do
   filled "$name" || echo "::warning::$name empty in $ENV_FILE"
 done
 # The backend refuses to boot with a shorter one (apps/backend/src/config/env.ts); fail before touching anything.
-[ "$(value JWT_SECRET | tr -d '\n' | wc -c)" -ge 32 ] || { echo "::error::JWT_SECRET shorter than 32 characters in $ENV_FILE"; missing=1; }
+for name in JWT_SECRET STAFF_JWT_SECRET; do
+  [ "$(value "$name" | tr -d '\n' | wc -c)" -ge 32 ] || { echo "::error::$name shorter than 32 characters in $ENV_FILE"; missing=1; }
+done
+[ "$(value JWT_SECRET)" != "$(value STAFF_JWT_SECRET)" ] || { echo "::error::STAFF_JWT_SECRET equals JWT_SECRET in $ENV_FILE"; missing=1; }
 [ "$missing" = 0 ] || exit 1
 
 # Names only, never values.
