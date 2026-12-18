@@ -8,8 +8,18 @@ const USER_INCLUDE = { role: true };
 
 /** The logged-in user calling a users mutation (req.user). */
 export interface Actor {
+  id?: string;
   role?: { isAdmin: boolean } | null;
 }
+
+type Tx = Prisma.TransactionClient;
+
+/** Active members whose role is an admin role, other than `exceptId`. */
+function otherActiveAdmins(tx: Tx, exceptId: string): Promise<number> {
+  return tx.user.count({ where: { id: { not: exceptId }, isActive: true, role: { isAdmin: true } } });
+}
+
+const LAST_ADMIN = "O último administrador ativo não pode ser rebaixado, desativado nem excluído";
 
 @Injectable()
 export class UsersService {
@@ -18,6 +28,14 @@ export class UsersService {
    * an admin: only an admin may hand out an admin role or touch an admin.
    */
   async assertMayManage(actor: Actor, opts: { targetId?: string; roleName?: string }): Promise<void> {
+    // Nobody changes their own role, deactivates or deletes themselves, admins included.
+    if (opts.targetId && actor?.id === opts.targetId && opts.roleName) {
+      const self = await prisma.user.findUnique({ where: { id: opts.targetId }, include: USER_INCLUDE });
+      const role = await prisma.role.findUnique({ where: { name: opts.roleName } });
+      if (self && role && self.role.name !== role.name) {
+        throw new ForbiddenException("Você não pode mudar o seu próprio papel");
+      }
+    }
     if (actor?.role?.isAdmin) return;
     if (opts.roleName) {
       const role = await prisma.role.findUnique({ where: { name: opts.roleName } });
@@ -101,35 +119,56 @@ export class UsersService {
     if (input.lastName) data.lastName = input.lastName;
     if (input.email) data.email = input.email;
 
-    if (input.roleName) {
-      const role = await prisma.role.findUnique({
-        where: { name: input.roleName },
-      });
-      if (!role) throw new NotFoundException(`Role "${input.roleName}" não encontrada`);
-      data.roleId = role.id;
-    }
-
-    return prisma.user.update({
-      where: { id },
-      data,
-      include: USER_INCLUDE,
+    return this.guardLastAdmin(id, async (tx) => {
+      if (input.roleName) {
+        const role = await tx.role.findUnique({ where: { name: input.roleName } });
+        if (!role) throw new NotFoundException(`Role "${input.roleName}" não encontrada`);
+        data.roleId = role.id;
+        await this.assertNotLastAdmin(tx, id, { demotesTo: role });
+      }
+      return tx.user.update({ where: { id }, data, include: USER_INCLUDE });
     });
   }
 
   async updateRole(id: string, roleName: string) {
-    const role = await prisma.role.findUnique({
-      where: { name: roleName },
-    });
-    if (!role) throw new NotFoundException(`Role "${roleName}" não encontrada`);
-
-    return prisma.user.update({
-      where: { id },
-      data: { roleId: role.id },
-      include: USER_INCLUDE,
+    return this.guardLastAdmin(id, async (tx) => {
+      const role = await tx.role.findUnique({ where: { name: roleName } });
+      if (!role) throw new NotFoundException(`Role "${roleName}" não encontrada`);
+      await this.assertNotLastAdmin(tx, id, { demotesTo: role });
+      return tx.user.update({ where: { id }, data: { roleId: role.id }, include: USER_INCLUDE });
     });
   }
 
-  async delete(id: string) {
+  /**
+   * Activates or deactivates a member. A deactivated member is refused on the next request (the
+   * session guard reads the row every time), and so are their API keys and presenter links.
+   */
+  async setActive(actor: Actor, id: string, active: boolean) {
+    if (actor.id === id && !active) throw new ForbiddenException("Você não pode desativar a si mesmo");
+    return this.guardLastAdmin(id, async (tx) => {
+      if (!active) await this.assertNotLastAdmin(tx, id, { removes: true });
+      return tx.user.update({ where: { id }, data: { isActive: active }, include: USER_INCLUDE });
+    });
+  }
+
+  /** Runs `fn` serializable: two admins demoting each other at once cannot both pass the count. */
+  private async guardLastAdmin<T>(id: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const exists = await prisma.user.findUnique({ where: { id }, select: { id: true } });
+    if (!exists) throw new NotFoundException("Usuário não encontrado");
+    return prisma.$transaction(fn, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
+  /** Refuses when `id` is an active admin, the change removes that, and no other active admin is left. */
+  private async assertNotLastAdmin(tx: Tx, id: string, change: { demotesTo?: { isAdmin: boolean }; removes?: boolean }) {
+    if (change.demotesTo?.isAdmin) return;
+    const target = await tx.user.findUnique({ where: { id }, include: USER_INCLUDE });
+    if (!target || !target.isActive || !target.role.isAdmin) return;
+    if ((await otherActiveAdmins(tx, id)) === 0) throw new ForbiddenException(LAST_ADMIN);
+  }
+
+  async delete(actor: Actor, id: string) {
+    if (actor.id === id) throw new ForbiddenException("Você não pode excluir a si mesmo");
+    await this.guardLastAdmin(id, (tx) => this.assertNotLastAdmin(tx, id, { removes: true }));
     try {
       return await prisma.user.delete({ where: { id } });
     } catch (e) {

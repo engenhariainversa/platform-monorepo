@@ -36,6 +36,8 @@ model User {
   password  String
   roleId    String   @map("role_id")
   role      Role     @relation(fields: [roleId], references: [id])
+  /// Deactivated members cannot log in; their sessions, API keys and presenter links stop working.
+  isActive  Boolean  @default(true) @map("is_active")
   presentations Presentation[]
   apiKeys       ApiKey[]
   presenterLinks PresenterLink[]

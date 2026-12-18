@@ -8,6 +8,7 @@ export const GET_USERS = gql`
       lastName
       email
       username
+      isActive
       role {
         id
         name
@@ -51,5 +52,14 @@ export const UPDATE_USER_ROLE = gql`
 export const DELETE_USER = gql`
   mutation DeleteUser($id: String!) {
     deleteUser(id: $id)
+  }
+`;
+
+export const SET_USER_ACTIVE = gql`
+  mutation SetUserActive($id: String!, $active: Boolean!) {
+    setUserActive(id: $id, active: $active) {
+      id
+      isActive
+    }
   }
 `;

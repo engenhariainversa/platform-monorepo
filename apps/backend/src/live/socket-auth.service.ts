@@ -1,5 +1,4 @@
 import { HttpException, Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
 import { randomUUID } from "crypto";
 import type { IncomingHttpHeaders, IncomingMessage } from "http";
 import type { ExecutionResult, FormattedExecutionResult } from "graphql";
@@ -7,6 +6,7 @@ import type { Context } from "graphql-ws";
 import type { WebSocket } from "ws";
 import { ApiKeysService } from "../api-keys/api-keys.service";
 import type { AuthenticatedUser } from "../auth/auth-kind";
+import { RealmTokens } from "../auth/realm";
 import { AuthService } from "../auth/auth.service";
 import { PresenterLinksService } from "../presenter-links/presenter-links.service";
 import { CLOSE_TOO_MANY, SocketRegistry } from "./socket-registry";
@@ -125,7 +125,7 @@ function corsOrigins(): string[] {
 export class SocketAuthService {
   constructor(
     private readonly registry: SocketRegistry,
-    private readonly jwt: JwtService,
+    private readonly tokens: RealmTokens,
     private readonly auth: AuthService,
     private readonly apiKeys: ApiKeysService,
     private readonly presenterLinks: PresenterLinksService,
@@ -139,15 +139,10 @@ export class SocketAuthService {
     if (token.startsWith("eip_")) return this.presenterLinks.authenticate(token);
     if (token.startsWith("ei_")) return this.apiKeys.authenticate(token);
 
-    let payload: { sub: string };
-    try {
-      payload = this.jwt.verify<{ sub: string }>(token);
-    } catch {
-      throw new UnauthorizedException("Sessão inválida");
-    }
-    const user = await this.auth.validateUserById(payload.sub);
+    const payload = this.tokens.verify("staff", "session", token);
+    const user = await this.auth.activeUserById(payload.sub);
     if (!user) throw new UnauthorizedException("Sessão inválida");
-    return user as AuthenticatedUser;
+    return user;
   }
 
   /** Returning false makes graphql-ws close the socket with 4403 (Forbidden). */

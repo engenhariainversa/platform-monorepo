@@ -184,7 +184,7 @@ container, runs `up -d --remove-orphans`, waits for the backend health check
 (`GET /health`), runs the migration drift check and prunes images.
 
 Required secrets: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL`
-(host `db`), `JWT_SECRET`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GRAPHQL_PATH`. Keep the
+(host `db`), `JWT_SECRET`, `STAFF_JWT_SECRET`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GRAPHQL_PATH`. Keep the
 list in `.env.example` in sync when adding one.
 
 Live presentations use GraphQL subscriptions over a websocket on the backend's
@@ -209,3 +209,14 @@ instance.
   source). `formatGraphQLError` masks anything else as `UNKNOWN` with the request id
   (`X-Request-Id`) and logs the real error. An expected error is an `HttpException` or a
   `GraphQLError` with a catalog code, never a bare `throw new Error`.
+- Staff (CMS) sessions: every JWT is signed and verified through `RealmTokens` (`src/auth/realm.ts`)
+  with `STAFF_JWT_SECRET`, audience `staff` and a `kind`. The `JwtModule` has no default secret on
+  purpose; never call `jwt.sign`/`jwt.verify` directly. The session strategy reads the member again
+  on every request, so a deactivated member (`users.is_active = false`) is refused at once, and so
+  are their API keys and presenter links.
+- Every mutation checks a permission of the CMS role matrix (`@UseGuards(..., RolesGuard)` +
+  `@Resource`); `src/security/mutation-guards.test.ts` fails on a new one without it. This is the
+  project's `@StaffCan` (the matrix stays editable in the CMS; see `docs/decisions/EI-68-staff-realm.md`).
+- Admin rules live in `UsersService`: nobody changes their own role, deactivates or deletes
+  themselves, and the last active admin cannot be demoted, deactivated or deleted (checked in a
+  serializable transaction).

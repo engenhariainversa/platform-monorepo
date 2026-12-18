@@ -9,6 +9,7 @@ import {
   CREATE_USER,
   UPDATE_USER_ROLE,
   DELETE_USER,
+  SET_USER_ACTIVE,
 } from "@repo/graphql";
 import type { User, Role } from "@repo/types";
 
@@ -24,6 +25,8 @@ function UsersPageContent() {
   // create form is already open when the user arrives.
   const [showForm, setShowForm] = useState(searchParams.get("new") === "1");
   const [error, setError] = useState("");
+  // Refusals of the list actions (own role, last admin...) come back as a message to show.
+  const [actionError, setActionError] = useState("");
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
@@ -48,6 +51,17 @@ function UsersPageContent() {
   const [createUser, { loading: creating }] = useMutation(CREATE_USER);
   const [updateUserRole] = useMutation(UPDATE_USER_ROLE);
   const [deleteUser] = useMutation(DELETE_USER);
+  const [setUserActive] = useMutation(SET_USER_ACTIVE);
+
+  const runAction = async (action: () => Promise<unknown>, fallback: string) => {
+    setActionError("");
+    try {
+      await action();
+      await refetchUsers();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : fallback);
+    }
+  };
 
   const handleCreate = async () => {
     setError("");
@@ -68,23 +82,15 @@ function UsersPageContent() {
     }
   };
 
-  const handleRoleChange = async (id: string, roleName: string) => {
-    try {
-      await updateUserRole({ variables: { id, roleName } });
-      await refetchUsers();
-    } catch (err) {
-      console.error("Failed to update role", err);
-    }
-  };
+  const handleRoleChange = (id: string, roleName: string) =>
+    runAction(() => updateUserRole({ variables: { id, roleName } }), "Erro ao mudar o papel");
+
+  const handleToggleActive = (id: string, active: boolean) =>
+    runAction(() => setUserActive({ variables: { id, active } }), "Erro ao mudar o acesso");
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Tem certeza que deseja excluir ${name}?`)) return;
-    try {
-      await deleteUser({ variables: { id } });
-      await refetchUsers();
-    } catch (err) {
-      console.error("Failed to delete user", err);
-    }
+    await runAction(() => deleteUser({ variables: { id } }), "Erro ao excluir");
   };
 
   if (loading) {
@@ -191,6 +197,12 @@ function UsersPageContent() {
         </div>
       )}
 
+      {actionError && (
+        <p role="alert" className="text-error text-sm">
+          {actionError}
+        </p>
+      )}
+
       {/* Users Table */}
       <div className="bg-surface-container rounded-xl border border-outline-variant overflow-hidden">
         <table className="w-full">
@@ -214,7 +226,7 @@ function UsersPageContent() {
             {users.map((u) => (
               <tr
                 key={u.id}
-                className="border-b border-outline-variant/50 hover:bg-surface-container-high transition-colors"
+                className={`border-b border-outline-variant/50 hover:bg-surface-container-high transition-colors ${u.isActive === false ? "opacity-60" : ""}`}
               >
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-3">
@@ -228,6 +240,7 @@ function UsersPageContent() {
                       </p>
                       <p className="text-xs text-on-surface-variant">
                         @{u.username}
+                        {u.isActive === false && <span className="ml-2 font-bold">· desativado</span>}
                       </p>
                     </div>
                   </div>
@@ -248,7 +261,14 @@ function UsersPageContent() {
                     ))}
                   </select>
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-6 py-4 text-right space-x-4">
+                  <button
+                    onClick={() => handleToggleActive(u.id, u.isActive === false)}
+                    className="text-xs text-on-surface-variant hover:text-on-surface transition-colors"
+                    title={u.isActive === false ? undefined : "Bloqueia o login, a sessão, as chaves de API e os links de apresentador"}
+                  >
+                    {u.isActive === false ? "Reativar" : "Desativar"}
+                  </button>
                   <button
                     onClick={() =>
                       handleDelete(u.id, `${u.firstName} ${u.lastName}`)

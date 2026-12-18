@@ -30,6 +30,8 @@ services:
       - PORT=4050
       - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required}
       - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - STAFF_JWT_SECRET=${STAFF_JWT_SECRET:?STAFF_JWT_SECRET is required}
+      - STAFF_BOOTSTRAP_EMAILS=${STAFF_BOOTSTRAP_EMAILS:-}
       - CORS_ORIGINS=https://cms.engenhariainversa.com.br,https://engenhariainversa.com.br,https://www.engenhariainversa.com.br
       - LANDING_URL=https://engenhariainversa.com.br
       # Must match the volume mount below. The production image runs from /app,

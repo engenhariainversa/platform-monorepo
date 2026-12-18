@@ -37,10 +37,15 @@ export const envSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4050),
     DATABASE_URL: z.string().url(),
-    // Signs the CMS session tokens. No fallback: the development value is public in this repo.
+    // Signs the tokens of the app population (product login, none yet). No fallback: the
+    // development value is public in this repo.
     JWT_SECRET: z.string().min(32),
-    // Staff tokens get their own secret (deploy-kit 1.8.0); optional until the staff realm lands.
-    STAFF_JWT_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    // Signs the staff (CMS) session tokens, audience `staff`. Must differ from JWT_SECRET: a token
+    // of one population never passes the signature of the other (src/auth/realm.ts).
+    STAFF_JWT_SECRET: z.string().min(32),
+    // Emails allowed to create the first admin (setupAdmin) while the database has none. Empty:
+    // refused in production, any email in development (a fresh dev database).
+    STAFF_BOOTSTRAP_EMAILS: csv.transform((list) => list.map((email) => email.toLowerCase())),
     // Origins allowed by CORS and by the live websocket. Empty = any origin (dev only).
     CORS_ORIGINS: csv,
     // Public landing origin: presenter links point to <LANDING_URL>/apresentacoes/controle.
@@ -56,7 +61,7 @@ export const envSchema = z
     AUTH_GOOGLE_FAKE: booleanish,
   })
   .superRefine((e, ctx) => {
-    if (e.STAFF_JWT_SECRET && e.STAFF_JWT_SECRET === e.JWT_SECRET) {
+    if (e.STAFF_JWT_SECRET === e.JWT_SECRET) {
       ctx.addIssue({ code: "custom", path: ["STAFF_JWT_SECRET"], message: "must differ from JWT_SECRET" });
     }
     if (e.NODE_ENV !== "production") return;

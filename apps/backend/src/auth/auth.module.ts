@@ -4,19 +4,17 @@ import { PassportModule } from "@nestjs/passport";
 import { AuthService } from "./auth.service";
 import { AuthResolver } from "./auth.resolver";
 import { JwtStrategy } from "./jwt.strategy";
-import { env } from "../config/env";
+import { RealmTokens } from "./realm";
 import { UsersModule } from "../users/users.module";
 
 @Module({
   imports: [
     UsersModule,
     PassportModule.register({ defaultStrategy: "jwt" }),
-    JwtModule.register({
-      secret: env.JWT_SECRET,
-      signOptions: { expiresIn: "7d" },
-    }),
+    // No default secret: every sign/verify goes through RealmTokens with its population's secret.
+    JwtModule.register({}),
   ],
-  providers: [AuthService, AuthResolver, JwtStrategy],
-  exports: [AuthService, JwtModule],
+  providers: [AuthService, AuthResolver, JwtStrategy, RealmTokens],
+  exports: [AuthService, JwtModule, RealmTokens],
 })
 export class AuthModule {}

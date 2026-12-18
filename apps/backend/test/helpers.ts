@@ -1,9 +1,9 @@
 import { INestApplication } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { prisma, type Role, type User } from "@repo/database";
 import { AppModule } from "../src/app.module";
+import { RealmTokens } from "../src/auth/realm";
 
 export type GqlResponse<T = any> = {
   data?: T;
@@ -59,9 +59,7 @@ export async function createUser(
 }
 
 export function jwtFor(app: INestApplication, user: User & { role: Role }): string {
-  return app
-    .get(JwtService, { strict: false })
-    .sign({ sub: user.id, email: user.email, role: user.role.name });
+  return app.get(RealmTokens, { strict: false }).sign("staff", "session", user);
 }
 
 export async function gql<T = any>(
