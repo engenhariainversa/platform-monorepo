@@ -73,9 +73,12 @@ services:
       - NEXT_PUBLIC_API_URL=http://localhost:4050
       - NEXT_PUBLIC_GRAPHQL_PATH=/graphql
       - NEXT_PUBLIC_LANDING_URL=http://localhost:4052
+      # Server-side calls of the CMS (session routes, /api/graphql proxy) inside the compose network.
+      - API_INTERNAL_URL=http://backend:4050
     volumes:
       - ./apps/cms/app:/app/apps/cms/app
       - ./apps/cms/components:/app/apps/cms/components
+      - ./apps/cms/lib:/app/apps/cms/lib
       - ./apps/cms/lib:/app/apps/cms/lib
       - ./packages/ui/src:/app/packages/ui/src
       - ./packages/graphql/src:/app/packages/graphql/src

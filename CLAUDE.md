@@ -220,3 +220,9 @@ instance.
 - Admin rules live in `UsersService`: nobody changes their own role, deactivates or deletes
   themselves, and the last active admin cannot be demoted, deactivated or deleted (checked in a
   serializable transaction).
+- CMS session: tokens live only in the HttpOnly cookies `ei_staff_access`/`ei_staff_refresh`, set by the CMS
+  server (`apps/cms/app/api/session/*`). The browser calls the API through the same-origin proxies
+  `/api/graphql` and `/api/uploads` (`apps/cms/lib/session.ts`: single-flight rotation, `Sec-Fetch-Site`
+  check); the live socket opens with a 60 s `realtimeTicket`. Never hand a token to page JS, never call the
+  API's `login`/`staffRefreshSession` from the browser, and never redirect from a Next middleware behind the
+  proxy (docs/lessons/2026-12-18-next-middleware-redirect-host.md).

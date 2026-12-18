@@ -2,6 +2,7 @@ import { INestApplication } from "@nestjs/common";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestApp, createUser, errorCode, gql, jwtFor, resetDatabase } from "../../test/helpers";
 import { listen, openSocket, sleep, subscribeTo, wsClient, wsRequest } from "../../test/ws";
+import { prisma } from "@repo/database";
 import { LiveSessionService } from "./live-session.service";
 
 const CREATE_DECK = `mutation ($input: CreatePresentationInput!) {
@@ -145,6 +146,21 @@ describe("live sessions", () => {
     await sleep(300);
     expect(sub.events).toEqual([]);
     expect(JSON.stringify(sub.errors)).toContain("Apresentação privada");
+  });
+
+  it("a CMS socket opened with a realtime ticket presents, and stops at once on deactivation", async () => {
+    const POINTER = `mutation ($p: ID!) { movePointer(presentationId: $p, x: 0.5, y: 0.5, visible: true) }`;
+    const ticket = (await gql(app, `mutation { realtimeTicket }`, {}, jwt)).data.realtimeTicket as string;
+    const presenter = socket({ ticket });
+    await wsRequest(presenter, START, { p: deck.id, s: deck.slides[0].id });
+    expect((await wsRequest(presenter, POINTER, { p: deck.id })).data?.movePointer).toBe(true);
+
+    const owner = await prisma.presentation.findUniqueOrThrow({ where: { id: deck.id } });
+    await prisma.user.update({ where: { id: owner.createdById }, data: { isActive: false } });
+    // Refused either per operation (the member is read again) or at reconnect (the ticket's user).
+    const after = await wsRequest(presenter, POINTER, { p: deck.id }).catch((e: unknown) => ({ errors: [e] }));
+    expect(after.errors).toBeTruthy();
+    await prisma.user.update({ where: { id: owner.createdById }, data: { isActive: true } });
   });
 
   it("broadcasts the pointer and option changes to viewers", async () => {

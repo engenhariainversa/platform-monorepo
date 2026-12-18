@@ -20,6 +20,11 @@ export interface SocketSession {
   viewerId: string;
   /** The `Authorization` value sent in connectionParams, replayed on every operation. */
   authorization: string | null;
+  /**
+   * Staff member who opened the socket with a realtime ticket (CMS). Set by the server, never by a
+   * header: the session strategy reads this member again on every operation of the socket.
+   */
+  staffUserId?: string;
 }
 
 export interface SocketExtra {
@@ -145,6 +150,14 @@ export class SocketAuthService {
     return user;
   }
 
+  /** CMS: the 60 s `realtime` ticket from the `realtimeTicket` mutation (the page has no session token). */
+  async authenticateTicket(ticket: string): Promise<AuthenticatedUser> {
+    const payload = this.tokens.verify("staff", "realtime", ticket);
+    const user = await this.auth.activeUserById(payload.sub);
+    if (!user) throw new UnauthorizedException("Sessão inválida");
+    return user;
+  }
+
   /** Returning false makes graphql-ws close the socket with 4403 (Forbidden). */
   async onConnect(ctx: SocketContext): Promise<boolean> {
     const { socket, request } = ctx.extra;
@@ -153,9 +166,10 @@ export class SocketAuthService {
     const params = ctx.connectionParams ?? {};
     const authorization =
       typeof params.authorization === "string" && params.authorization ? params.authorization : null;
+    const ticket = typeof params.ticket === "string" && params.ticket ? params.ticket : null;
     let user: AuthenticatedUser | null;
     try {
-      user = await this.authenticate(authorization);
+      user = ticket ? await this.authenticateTicket(ticket) : await this.authenticate(authorization);
     } catch {
       return false;
     }
@@ -165,7 +179,8 @@ export class SocketAuthService {
       socketId,
       ip: clientIp(request.headers, request.socket.remoteAddress),
       viewerId: normalizeViewerId(params.viewerId, socketId),
-      authorization,
+      authorization: ticket ? null : authorization,
+      ...(ticket && user ? { staffUserId: user.id } : {}),
     };
     const accepted = this.registry.add({
       socketId,

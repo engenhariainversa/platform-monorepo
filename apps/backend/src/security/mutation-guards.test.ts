@@ -17,7 +17,10 @@ const RESOLVER_NAME = "graphql:resolver_name";
  */
 const REVIEWED_EXCEPTIONS: Record<string, string> = {
   login: "anonymous by design: it is how a session starts",
-  setupAdmin: "anonymous, refused once any admin exists",
+  setupAdmin: "anonymous, only for STAFF_BOOTSTRAP_EMAILS and refused once any admin exists",
+  staffRefreshSession: "anonymous: the opaque refresh token is the credential (rotation per family)",
+  logout: "anonymous: holding the refresh token is the proof; it only revokes that family",
+  realtimeTicket: "GqlAuthGuard: any staff session; a 60 s socket ticket of the caller, no data change",
   sendReaction: "anonymous viewer reaction, only over a socket, rate limited per socket",
   startLive: "GqlLiveControlGuard: presentations:update or the deck's presenter link",
   stopLive: "GqlLiveControlGuard",

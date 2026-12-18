@@ -26,6 +26,13 @@ export type CreateApolloClientOptions = {
    * close code; 4403 means the credential was revoked or expired.
    */
   live?: boolean | { onClosed?: (code: number) => void };
+  /** Websocket endpoint when HTTP goes through a proxy (the CMS). Defaults to `uri`. */
+  wsUri?: string;
+  /**
+   * Extra connectionParams, resolved on every (re)connect. The CMS passes a fresh 60 s realtime
+   * ticket here, since the page never holds the session token.
+   */
+  socketParams?: () => Promise<Record<string, unknown>>;
 };
 
 /**
@@ -67,7 +74,7 @@ export function createApolloClient(
     const onClosed = typeof options.live === "object" ? options.live.onClosed : undefined;
     const wsLink = new GraphQLWsLink(
       createClient({
-        url: toWsUrl(options.uri),
+        url: toWsUrl(options.wsUri ?? options.uri),
         lazy: true,
         // Client ping every 30 s, below Cloudflare's ~100 s idle timeout.
         keepAlive: 30_000,
@@ -77,10 +84,11 @@ export function createApolloClient(
           await new Promise((resolve) => setTimeout(resolve, retryDelayMs(retries)));
         },
         shouldRetry: shouldRetrySocket,
-        connectionParams: () => {
+        connectionParams: async () => {
           const token = options.getToken?.();
           return {
             ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...((await options.socketParams?.()) ?? {}),
             viewerId: getViewerId(),
           };
         },

@@ -41,7 +41,15 @@ type UserType {
 
 type AuthPayload {
   token: String!
+  refreshToken: String!
+  refreshExpiresAt: DateTime!
   user: UserType!
+}
+
+type SessionTokens {
+  token: String!
+  refreshToken: String!
+  refreshExpiresAt: DateTime!
 }
 
 type ApiKey {
@@ -336,6 +344,9 @@ type Mutation {
   sendReaction(slug: String!, kind: ReactionKind!): Boolean!
   login(input: LoginInput!): AuthPayload!
   setupAdmin(input: SetupAdminInput!): AuthPayload!
+  staffRefreshSession(refreshToken: String!): SessionTokens!
+  logout(refreshToken: String!): Boolean!
+  realtimeTicket: String!
   createUser(input: CreateUserInput!): UserType!
   updateUser(id: String!, input: UpdateUserInput!): UserType!
   updateUserRole(id: String!, roleName: String!): UserType!

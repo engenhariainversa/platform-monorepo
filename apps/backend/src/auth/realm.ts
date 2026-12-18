@@ -16,18 +16,29 @@ import { env } from "../config/env";
  */
 export type Realm = "staff";
 
-/** Kinds of JWT. Each guard accepts exactly one (the presenter's realtime ticket comes in EI-69). */
-export type TokenKind = "session";
+/**
+ * Kinds of JWT. Each verifier accepts exactly one: the HTTP guards take `session`, the live socket
+ * takes the 60 s `realtime` ticket (it lives in the page's JS, so it must never open the API).
+ */
+export type TokenKind = "session" | "realtime";
 
-export type RealmConfig = { audience: string; secret: () => string; accessTtlSeconds: number };
+export const REALTIME_TICKET_TTL_SECONDS = 60;
+
+export type RealmConfig = {
+  audience: string;
+  secret: () => string;
+  accessTtlSeconds: number;
+  /** Lifetime of a login (refresh family), fixed: rotating never extends it. */
+  refreshTtlSeconds: number;
+};
 
 export const REALMS: Record<Realm, RealmConfig> = {
   staff: {
     audience: "staff",
     secret: () => env.STAFF_JWT_SECRET,
-    // 7 days, as before this PR: without a refresh token a shorter access would log the team out
-    // all day. EI-69 brings the skill's 10 min access + 12 h refresh family.
-    accessTtlSeconds: 7 * 24 * 60 * 60,
+    // Short access + a session that ends with the work day (no "remember me for 30 days").
+    accessTtlSeconds: 10 * 60,
+    refreshTtlSeconds: 12 * 60 * 60,
   },
 };
 
@@ -39,10 +50,8 @@ export class RealmTokens {
 
   sign(realm: Realm, kind: TokenKind, user: { id: string; email: string }): string {
     const cfg = REALMS[realm];
-    return this.jwt.sign(
-      { sub: user.id, email: user.email, kind },
-      { secret: cfg.secret(), audience: cfg.audience, expiresIn: cfg.accessTtlSeconds },
-    );
+    const expiresIn = kind === "realtime" ? REALTIME_TICKET_TTL_SECONDS : cfg.accessTtlSeconds;
+    return this.jwt.sign({ sub: user.id, email: user.email, kind }, { secret: cfg.secret(), audience: cfg.audience, expiresIn });
   }
 
   /** Signature of the population's secret, its audience and the requested kind, or UNAUTHENTICATED. */

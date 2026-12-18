@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { useQuery } from "@repo/graphql/react";
-import { ME, clearAuthToken } from "@repo/graphql";
+import { useApolloClient, useQuery } from "@repo/graphql/react";
+import { ME } from "@repo/graphql";
 import type { User } from "@repo/types";
 import { Logo } from "@repo/ui/brand";
 
@@ -23,15 +23,21 @@ export default function DashboardLayout({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const client = useApolloClient();
   const { data, error, loading } = useQuery<{ me: User }>(ME);
   const user = data?.me ?? null;
 
   useEffect(() => {
-    if (error) router.replace("/login");
+    // Signed out or session ended (the session cookie is HttpOnly, so the API decides).
+    // Client-side and relative on purpose: a server redirect behind the proxy points at the
+    // container's own host (docs/lessons/2026-12-18-next-middleware-redirect-host.md).
+    if (error) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }, [error, router]);
 
-  const handleLogout = () => {
-    clearAuthToken();
+  const handleLogout = async () => {
+    // Ends this login in the API (its refresh family) and clears the HttpOnly cookies.
+    await fetch("/api/session/logout", { method: "POST" }).catch(() => undefined);
+    await client.clearStore();
     router.replace("/login");
   };
 

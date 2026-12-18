@@ -3,9 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@repo/ui/brand";
-import { useMutation } from "@repo/graphql/react";
-import { SETUP_ADMIN, setAuthToken } from "@repo/graphql";
-import type { AuthPayload } from "@repo/types";
 
 const steps = [
   { title: "Bem-vindo", description: "Configure seu primeiro administrador" },
@@ -25,9 +22,7 @@ export default function SetupPage() {
     password: "",
     confirmPassword: "",
   });
-  const [setupAdmin, { loading }] = useMutation<{ setupAdmin: AuthPayload }>(
-    SETUP_ADMIN,
-  );
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     setError("");
@@ -42,25 +37,27 @@ export default function SetupPage() {
       return;
     }
 
+    setLoading(true);
     try {
-      const { data } = await setupAdmin({
-        variables: {
-          input: {
-            firstName: form.firstName,
-            lastName: form.lastName,
-            email: form.email,
-            username: form.username,
-            password: form.password,
-          },
-        },
+      // The CMS server sets the session cookies (HttpOnly); the page never holds a token.
+      const res = await fetch("/api/session/setup", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          firstName: form.firstName,
+          lastName: form.lastName,
+          email: form.email,
+          username: form.username,
+          password: form.password,
+        }),
       });
-
-      if (data?.setupAdmin) {
-        setAuthToken(data.setupAdmin.token);
-        setStep(2);
-      }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Erro ao criar admin");
+      const json = (await res.json().catch(() => ({}))) as { message?: string };
+      if (res.ok) setStep(2);
+      else setError(json.message ?? "Erro ao criar admin");
+    } catch {
+      setError("Erro ao criar admin");
+    } finally {
+      setLoading(false);
     }
   };
 

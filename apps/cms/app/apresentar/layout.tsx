@@ -13,7 +13,10 @@ export default function PresentLayout({ children }: { children: React.ReactNode 
   const { error, loading } = useQuery<{ me: User }>(ME);
 
   useEffect(() => {
-    if (error) router.replace("/login");
+    // Signed out or session ended (the session cookie is HttpOnly, so the API decides).
+    // Client-side and relative on purpose: a server redirect behind the proxy points at the
+    // container's own host (docs/lessons/2026-12-18-next-middleware-redirect-host.md).
+    if (error) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }, [error, router]);
 
   if (loading || error) {

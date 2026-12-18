@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@repo/graphql/react";
-import { HAS_ADMIN, hasAuthToken } from "@repo/graphql";
+import { HAS_ADMIN } from "@repo/graphql";
 
 export default function Home() {
   const router = useRouter();
@@ -22,13 +22,8 @@ export default function Home() {
 
     if (!data) return;
 
-    if (!data.hasAdmin) {
-      router.replace("/setup");
-    } else if (!hasAuthToken()) {
-      router.replace("/login");
-    } else {
-      router.replace("/dashboard");
-    }
+    // The session cookie is HttpOnly: the middleware sends a signed-out visitor from /dashboard to /login.
+    router.replace(data.hasAdmin ? "/dashboard" : "/setup");
   }, [data, error, loading, router]);
 
   return (

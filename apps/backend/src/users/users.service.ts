@@ -146,7 +146,11 @@ export class UsersService {
   async setActive(actor: Actor, id: string, active: boolean) {
     if (actor.id === id && !active) throw new ForbiddenException("Você não pode desativar a si mesmo");
     return this.guardLastAdmin(id, async (tx) => {
-      if (!active) await this.assertNotLastAdmin(tx, id, { removes: true });
+      if (!active) {
+        await this.assertNotLastAdmin(tx, id, { removes: true });
+        // Every login of the member ends: no refresh can bring the session back.
+        await tx.staffRefreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      }
       return tx.user.update({ where: { id }, data: { isActive: active }, include: USER_INCLUDE });
     });
   }

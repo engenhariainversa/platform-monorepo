@@ -41,6 +41,7 @@ model User {
   presentations Presentation[]
   apiKeys       ApiKey[]
   presenterLinks PresenterLink[]
+  refreshTokens  StaffRefreshToken[]
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -284,4 +285,22 @@ model PresenterLink {
   createdAt      DateTime     @default(now()) @map("created_at")
 
   @@map("presenter_links")
+}
+
+/// Opaque refresh tokens of the staff (CMS) sessions. Only the SHA-256 is stored. Each login opens a
+/// family; every refresh rotates within it, and presenting a revoked token again (reuse) revokes the
+/// whole family. `expiresAt` is the family's deadline, fixed at login (12 h).
+model StaffRefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId  String    @map("family_id")
+  hash      String    @unique
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("staff_refresh_tokens")
 }

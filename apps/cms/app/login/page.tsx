@@ -1,43 +1,45 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation } from "@repo/graphql/react";
-import { LOGIN, setAuthToken } from "@repo/graphql";
-import type { AuthPayload } from "@repo/types";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useApolloClient } from "@repo/graphql/react";
 import { Logo } from "@repo/ui/brand";
+import { safeNext } from "../../lib/safe-next";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const client = useApolloClient();
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     identifier: "",
     password: "",
   });
-  const [login, { loading }] = useMutation<{ login: AuthPayload }>(LOGIN);
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-
+    setLoading(true);
     try {
-      const { data } = await login({
-        variables: {
-          input: {
-            identifier: form.identifier,
-            password: form.password,
-          },
-        },
+      // The CMS server keeps the tokens in HttpOnly cookies; the page never sees them.
+      const res = await fetch("/api/session/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ identifier: form.identifier, password: form.password }),
       });
-
-      if (data?.login) {
-        setAuthToken(data.login.token);
-        router.push("/dashboard");
+      const json = (await res.json().catch(() => ({}))) as { message?: string };
+      if (!res.ok) {
+        setError(json.message ?? "Credenciais inválidas");
+        return;
       }
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Credenciais inválidas",
-      );
+      // Drop anything cached while signed out (a failed `me`).
+      await client.clearStore();
+      router.push(safeNext(searchParams.get("next")));
+    } catch {
+      setError("Credenciais inválidas");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -103,5 +105,14 @@ export default function LoginPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+// useSearchParams needs a suspense boundary to keep the route prerenderable.
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }

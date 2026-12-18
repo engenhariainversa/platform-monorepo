@@ -131,7 +131,7 @@ export default function LiveContentPage() {
     if (!file) return;
     setUploading(true);
     try {
-      const result = await uploadFile(file);
+      const result = await uploadFile(file, "/api");
       setLive({ ...live, thumbnailUrl: result.url });
     } catch (err) {
       console.error("Upload failed", err);
