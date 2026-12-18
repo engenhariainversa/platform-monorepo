@@ -102,6 +102,17 @@ pnpm workspaces + Turborepo. Apps live in `apps/`, shared code in `packages/`.
 - Format with the repo config only (`.prettierrc.json`, `pnpm format` on the files you touched). If
   formatting blows up the diff, restore the file and reapply only your edit.
 
+## CI
+
+- `.github/workflows/ci.yml` runs on every PR and on `main`, on GitHub-hosted runners only (public
+  repository: free minutes, and a fork PR must never run on the production server). Jobs: migrations
+  + lint + typecheck, tests with Postgres, builds + the served HTML of the landing
+  (`pnpm --filter landing test:rendered` against a running build), the production images started
+  against an empty database, and actionlint. The single check `ci` aggregates them; it is the one
+  the protection of `main` requires.
+- Never add a `paths` filter to `pull_request` (a skipped workflow never reports `ci`), and never
+  run a PR job on the self-hosted runner.
+
 ## Parallel work (several agents)
 
 - A story branches from the current `main` and comes back in a small PR. No epic branches: if you need

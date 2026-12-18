@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "start": "next start --port 4052",
     "lint": "next lint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:rendered": "vitest run --config vitest.rendered.config.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5",

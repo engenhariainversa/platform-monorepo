@@ -1,0 +1,203 @@
+name: CI
+
+# Every PR reports the `ci` check (the one main protection requires). No `paths`/`branches` filter on
+# pull_request: a workflow skipped by a filter never reports and blocks the merge.
+#
+# GitHub-hosted runners only: the repository is public (free minutes), a fork PR must never run
+# code on the production server's self-hosted runner, and CI must not take CPU from production.
+# No secrets: test secrets are generated per run.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Per PR a new push cancels the previous run; on main every merge keeps its own.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  # Only for the Next builds (baked into the bundles); nothing here talks to production.
+  NEXT_PUBLIC_API_URL: https://api.engenhariainversa.com.br
+  NEXT_PUBLIC_GRAPHQL_PATH: /graphql
+
+jobs:
+  checks:
+    name: migrations, lint, typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      # Migrations of main unchanged, names from Prisma, none ordered before main's last one.
+      - name: Check migrations
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          MIGRATIONS_BASE_REF=origin/main pnpm --filter @repo/database db:migrate:lint
+
+      - name: Lint
+        run: pnpm turbo run lint
+
+      - name: Typecheck
+        run: pnpm turbo run typecheck
+
+  test:
+    name: tests (with Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - "5432"
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Throwaway secrets
+        run: |
+          jwt=$(openssl rand -hex 32)
+          echo "::add-mask::$jwt"
+          echo "JWT_SECRET=$jwt" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql://ci:ci@localhost:${{ job.services.postgres.ports['5432'] }}/ci" >> "$GITHUB_ENV"
+
+      - name: Tests
+        run: pnpm turbo run test --concurrency=1
+
+  builds:
+    name: builds and served HTML
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm turbo run build
+
+      # The landing as production runs it (standalone server), with the API unreachable: the home
+      # and the brand page must still serve their text, metadata and JSON-LD in the HTML.
+      - name: Served HTML of the landing
+        env:
+          LANDING_URL: https://engenhariainversa.com.br
+        run: |
+          cd apps/landing
+          cp -r .next/static .next/standalone/apps/landing/.next/static
+          cp -r public .next/standalone/apps/landing/public
+          PORT=4052 HOSTNAME=127.0.0.1 API_INTERNAL_URL=http://127.0.0.1:9 \
+            node .next/standalone/apps/landing/server.js > "$RUNNER_TEMP/landing.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4052/uso-da-marca && break; sleep 1; done
+          RENDERED_BASE_URL=http://127.0.0.1:4052 pnpm test:rendered
+
+      - name: Landing log
+        if: failure()
+        run: cat "$RUNNER_TEMP/landing.log" || true
+
+  # Green tests do not prove the production image starts (a dependency only in @types, a provider
+  # missing from DI, a broken migration). Here the real images start against an empty database.
+  images:
+    name: production images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_URL: postgresql://ci:ci@postgres:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the production images
+        run: |
+          args=(--build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" --build-arg NEXT_PUBLIC_GRAPHQL_PATH="$NEXT_PUBLIC_GRAPHQL_PATH" --build-arg GIT_SHA="$GITHUB_SHA")
+          for t in backend cms landing; do
+            docker buildx build --load --target "$t" -t "ci-$t:$GITHUB_RUN_ID" "${args[@]}" .
+          done
+
+      # As the deploy does: migrate and seed in a one-off container, then start the app.
+      - name: Migrate, seed and start the images
+        env:
+          NET: ${{ job.services.postgres.network }}
+        run: |
+          secret=$(openssl rand -hex 32); echo "::add-mask::$secret"
+          docker run --rm --network "$NET" -e DATABASE_URL="$DB_URL" "ci-backend:$GITHUB_RUN_ID" \
+            sh -c 'pnpm --filter @repo/database db:migrate:deploy && pnpm --filter @repo/database db:seed'
+          docker run -d --name ci-backend --network "$NET" -p 127.0.0.1:4050:4050 \
+            -e NODE_ENV=production -e PORT=4050 -e JWT_SECRET="$secret" -e DATABASE_URL="$DB_URL" \
+            -e CORS_ORIGINS=https://cms.example.test -e LANDING_URL=https://example.test \
+            -e UPLOADS_DIR=/app/apps/backend/uploads "ci-backend:$GITHUB_RUN_ID"
+          docker run -d --name ci-cms --network "$NET" -p 127.0.0.1:4051:4051 "ci-cms:$GITHUB_RUN_ID"
+          docker run -d --name ci-landing --network "$NET" -p 127.0.0.1:4052:4052 \
+            -e LANDING_URL=https://example.test -e API_INTERNAL_URL=http://ci-backend:4050 "ci-landing:$GITHUB_RUN_ID"
+
+      - name: Wait for every image to answer
+        run: |
+          for target in 4050/health 4051/login 4052/uso-da-marca 4052/; do
+            ok=0
+            for _ in $(seq 1 60); do
+              if curl -sf -o /dev/null "http://127.0.0.1:$target"; then ok=1; break; fi
+              sleep 2
+            done
+            [ "$ok" = 1 ] || { echo "::error::127.0.0.1:$target never answered"; exit 1; }
+            echo "127.0.0.1:$target ok"
+          done
+          # The landing read the seeded CMS content from the backend image, on the server.
+          curl -s http://127.0.0.1:4052/ | grep -q '<h1' || { echo "::error::home without <h1>"; exit 1; }
+          # The images run as `node`.
+          for c in ci-backend ci-cms ci-landing; do [ "$(docker exec "$c" id -un)" = node ] || { echo "::error::$c is not running as node"; exit 1; }; done
+
+      - name: Container logs
+        if: failure()
+        run: for c in ci-backend ci-cms ci-landing; do echo "== $c"; docker logs --tail 100 "$c" 2>&1 || true; done
+
+  workflows:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.7
+        with:
+          args: -color
+
+  # The required check. Adding or renaming jobs never touches the branch protection.
+  ci:
+    if: always()
+    needs: [checks, test, builds, images, workflows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
